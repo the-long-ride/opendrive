@@ -92,7 +92,7 @@ fn default_virtual_drive_letter() -> String {
     "O".into()
 }
 
-fn default_explorer_folder_cache() -> bool {
+fn default_enabled() -> bool {
     true
 }
 
@@ -113,10 +113,31 @@ pub struct Settings {
     pub ignored_release_version: Option<String>,
     #[serde(default)]
     pub open_with_rules: Vec<OpenWithRule>,
-    #[serde(default = "default_explorer_folder_cache")]
+    #[serde(default = "default_enabled")]
     pub explorer_folder_cache: bool,
+    #[serde(default = "default_enabled")]
+    pub explorer_details_panel: bool,
+    #[serde(default)]
+    pub explorer_activity_accounts: std::collections::BTreeSet<Uuid>,
+    #[serde(default)]
+    pub mcp_write_accounts: std::collections::BTreeSet<Uuid>,
     #[serde(default)]
     pub ui_font_family: Option<String>,
+    #[serde(default)]
+    pub ui_language: UiLanguage,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum UiLanguage {
+    #[default]
+    English,
+    Vietnamese,
+    Spanish,
+    Chinese,
+    Japanese,
+    Korean,
+    Russian,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
@@ -141,7 +162,11 @@ impl Default for Settings {
             ignored_release_version: None,
             open_with_rules: Vec::new(),
             explorer_folder_cache: true,
+            explorer_details_panel: true,
+            explorer_activity_accounts: Default::default(),
+            mcp_write_accounts: Default::default(),
             ui_font_family: None,
+            ui_language: UiLanguage::default(),
         }
     }
 }

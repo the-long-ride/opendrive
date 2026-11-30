@@ -225,6 +225,10 @@ pub(crate) fn handle_explorer_shortcuts(
     if !explorer.open || overlay_open || ctx.egui_wants_keyboard_input() {
         return;
     }
+    if let Some(session) = explorer.active_session().filter(|s| s.scope.is_virtual()) {
+        super::scope_selection::handle_shortcuts(ctx, session.scope, actions);
+        return;
+    }
     let tsel = ToolbarSelection::from_session(explorer.active_session());
     let has_paste = paste_label_for(
         explorer.clipboard.as_ref(),

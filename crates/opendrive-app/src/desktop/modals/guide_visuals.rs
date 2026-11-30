@@ -1,5 +1,6 @@
 //! Vector flow diagrams for the Google Cloud Console setup guide modal.
 
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2,
@@ -58,18 +59,62 @@ const SA_FLOW: &[FlowNode] = &[
 ];
 
 fn paint_flow_diagram(ui: &mut egui::Ui, pal: &ThemePalette, nodes: &[FlowNode], accent: Color32) {
-    let w = ui.available_width().max(260.0);
-    let h = 76.0;
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
-    let p = ui.painter();
+    let w = ui.available_width().max(1.0);
+    let horizontal = w >= 480.0;
+    let p = ui.painter().clone();
     let count = nodes.len() as f32;
     let gap = 14.0;
-    let card_w = ((w - gap * (count - 1.0)) / count).max(52.0);
-    let card_h = h - 6.0;
+    let card_w = if horizontal {
+        (w - gap * (count - 1.0)) / count
+    } else {
+        w
+    };
+    let locale = language(ui.ctx());
+    let text: Vec<_> = nodes
+        .iter()
+        .map(|node| {
+            (
+                p.layout(
+                    translate(locale, node.title).to_owned(),
+                    FontId::proportional(11.5),
+                    pal.text_primary,
+                    (card_w - 34.0).max(1.0),
+                ),
+                p.layout(
+                    translate(locale, node.detail).to_owned(),
+                    FontId::proportional(10.5),
+                    pal.text_muted,
+                    (card_w - 18.0).max(1.0),
+                ),
+            )
+        })
+        .collect();
+    let title_h = text
+        .iter()
+        .map(|(title, _)| title.size().y)
+        .fold(20.0_f32, f32::max);
+    let detail_h = text
+        .iter()
+        .map(|(_, detail)| detail.size().y)
+        .fold(0.0_f32, f32::max);
+    let card_h = (title_h + detail_h + 29.0).max(62.0);
+    let h = if horizontal {
+        card_h
+    } else {
+        count * card_h + (count - 1.0) * gap
+    };
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h + 3.0), Sense::hover());
 
-    for (idx, node) in nodes.iter().enumerate() {
-        let x = rect.left() + (idx as f32) * (card_w + gap);
-        let card = Rect::from_min_size(Pos2::new(x, rect.top() + 3.0), Vec2::new(card_w, card_h));
+    for (idx, (node, (title, detail))) in nodes.iter().zip(text).enumerate() {
+        let step_offset = if horizontal {
+            Vec2::new(card_w + gap, 0.0)
+        } else {
+            Vec2::new(0.0, card_h + gap)
+        };
+        let card = Rect::from_min_size(
+            rect.min + step_offset * idx as f32,
+            Vec2::new(card_w, card_h),
+        );
         let rad = CornerRadius::same(8);
         p.rect_filled(card.translate(Vec2::splat(2.0)), rad, pal.tactile_ink);
         p.rect(
@@ -79,7 +124,7 @@ fn paint_flow_diagram(ui: &mut egui::Ui, pal: &ThemePalette, nodes: &[FlowNode],
             Stroke::new(1.5, accent),
             StrokeKind::Inside,
         );
-        let badge_c = Pos2::new(card.left() + 14.0, card.top() + 15.0);
+        let badge_c = Pos2::new(card.left() + 14.0, card.top() + 17.0);
         p.circle_filled(badge_c, 8.5, accent);
         p.text(
             badge_c,
@@ -88,28 +133,24 @@ fn paint_flow_diagram(ui: &mut egui::Ui, pal: &ThemePalette, nodes: &[FlowNode],
             FontId::proportional(10.5),
             Color32::WHITE,
         );
-        p.text(
-            Pos2::new(card.left() + 27.0, card.top() + 15.0),
-            Align2::LEFT_CENTER,
-            node.title,
-            FontId::proportional(11.5),
-            pal.text_primary,
-        );
-        p.text(
-            Pos2::new(card.left() + 9.0, card.top() + 44.0),
-            Align2::LEFT_CENTER,
-            node.detail,
-            FontId::proportional(10.5),
+        p.galley(card.min + Vec2::new(27.0, 9.0), title, pal.text_primary);
+        p.galley(
+            card.min + Vec2::new(9.0, title_h + 19.0),
+            detail,
             pal.text_muted,
         );
         if idx + 1 < nodes.len() {
-            let ax1 = card.right() + 2.0;
-            let ax2 = card.right() + gap - 2.0;
-            let ay = card.center().y;
+            let (edge, direction, side) = if horizontal {
+                (card.right_center(), Vec2::X, Vec2::Y)
+            } else {
+                (card.center_bottom(), Vec2::Y, Vec2::X)
+            };
             let stroke = Stroke::new(1.8, accent);
-            p.line_segment([Pos2::new(ax1, ay), Pos2::new(ax2, ay)], stroke);
-            p.line_segment([Pos2::new(ax2 - 4.0, ay - 3.5), Pos2::new(ax2, ay)], stroke);
-            p.line_segment([Pos2::new(ax2 - 4.0, ay + 3.5), Pos2::new(ax2, ay)], stroke);
+            let tip = edge + direction * (gap - 2.0);
+            let neck = tip - direction * 4.0;
+            p.line_segment([edge + direction * 2.0, tip], stroke);
+            p.line_segment([neck - side * 3.5, tip], stroke);
+            p.line_segment([neck + side * 3.5, tip], stroke);
         }
     }
 }

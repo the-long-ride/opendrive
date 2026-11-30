@@ -177,15 +177,37 @@ fn pill_button_sized(
             fg,
         );
     }
-    let tip = tip_override
-        .map(str::to_owned)
-        .unwrap_or_else(|| button_tooltip_text(icon, label, variant, enabled));
     let resp = if enabled {
         resp.on_hover_cursor(CursorIcon::PointingHand)
     } else {
         resp
     };
-    attach_smart_tooltip(&resp, ui, pal, &tip);
+    if let Some(tip) = tip_override.filter(|_| label.is_empty()) {
+        resp.widget_info(|| {
+            egui::WidgetInfo::labeled(
+                egui::Role::Button,
+                enabled,
+                crate::design::i18n::tr(ui, tip),
+            )
+        });
+    }
+    if resp.hovered() {
+        let fallback;
+        let tip = match tip_override {
+            Some(tip) => tip,
+            None => {
+                fallback = button_tooltip_text(icon, label, variant, true);
+                &fallback
+            }
+        };
+        let tip = crate::design::i18n::tr(ui, tip);
+        if enabled || tip_override.is_some() {
+            attach_smart_tooltip(&resp, ui, pal, tip);
+        } else {
+            let availability = crate::design::i18n::tr(ui, "currently unavailable");
+            attach_smart_tooltip(&resp, ui, pal, &format!("{tip} ({availability})"));
+        }
+    }
     (enabled && resp.clicked(), resp)
 }
 

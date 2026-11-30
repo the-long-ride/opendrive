@@ -38,6 +38,10 @@ fn main() -> anyhow::Result<()> {
     let mut args = env::args().skip(1);
     let cmd = args.next().unwrap_or_default();
     #[cfg(windows)]
+    if cmd == "--uninstall-cleanup" {
+        return opendrive_app::runtime::uninstall::run(args.collect());
+    }
+    #[cfg(windows)]
     attach_parent_console_if_needed(&cmd);
     opendrive_app::runtime::app_logs::init_app_logging();
     match cmd.as_str() {
@@ -137,6 +141,7 @@ async fn mount_cmd(token: &str, path: Option<&str>) -> anyhow::Result<()> {
     };
     std::fs::create_dir_all(&mount_path)?;
     let data = opendrive_platform::data_dir().map_err(|e| anyhow::anyhow!(e))?;
+    let _data_lock = ui::lock_local_data(&data, false)?;
     let store =
         Store::open(data.join("meta.db").to_str().unwrap()).map_err(|e| anyhow::anyhow!(e))?;
     let engine = SyncEngine::new(store)

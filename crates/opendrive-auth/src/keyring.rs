@@ -3,7 +3,7 @@
 use crate::{AuthError, Result};
 use uuid::Uuid;
 
-const SERVICE: &str = "opendrive";
+pub(crate) const SERVICE: &str = "opendrive";
 
 fn entry(user: &str) -> Result<keyring::Entry> {
     keyring::Entry::new(SERVICE, user).map_err(|e| AuthError::Keychain(e.to_string()))

@@ -1,5 +1,6 @@
 use super::{render_alias_editor, render_path_usage};
 use crate::design::formatters::{derive_monogram, join_mount_path, status_label, status_tone};
+use crate::design::i18n::tr;
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     account_avatar, pill_button, status_pill, thin_usage_bar, ButtonVariant, IconKind,
@@ -19,6 +20,7 @@ fn row_btn(
     label: &str,
     variant: ButtonVariant,
 ) -> bool {
+    let label = tr(ui, label);
     pill_button(ui, pal, Some(icon), label, variant, true, true)
 }
 
@@ -40,11 +42,12 @@ fn render_account_actions(
 
     if needs_reauth {
         let is_sa = acct.credential_set_id.is_nil();
+        let sign_in = tr(ui, "Sign In");
         if pill_button(
             ui,
             pal,
             Some(IconKind::External),
-            "Sign In",
+            sign_in,
             ButtonVariant::Primary,
             true,
             !(is_pending && is_sa),
@@ -102,13 +105,19 @@ fn render_account_actions(
         )
     };
     ui.horizontal(|ui| {
+        let sync_tip = tr(ui, sync_tip);
         if tactile_switch_tip(ui, pal, !is_paused, true, sync_tip) {
             actions.push(UiAction::AccountAction {
                 action: if is_paused { "resume" } else { "pause" },
                 id: Some(id.clone()),
             });
         }
-        ui.label(RichText::new(sync_lbl).size(11.5).strong().color(sync_col));
+        ui.label(
+            RichText::new(tr(ui, sync_lbl))
+                .size(11.5)
+                .strong()
+                .color(sync_col),
+        );
     });
 
     let (ro_icon, ro_lbl) = if acct.read_only {
@@ -198,7 +207,7 @@ pub(super) fn render_account_row(
     let display_alias = default_account_alias(&acct.nickname, &acct.email);
     let monogram = derive_monogram(&display_alias, &acct.email);
     let email = if acct.email.is_empty() {
-        "CLI OAuth pending"
+        tr(ui, "CLI OAuth pending")
     } else {
         &acct.email
     };

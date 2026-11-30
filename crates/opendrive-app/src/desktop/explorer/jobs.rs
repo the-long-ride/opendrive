@@ -11,11 +11,39 @@ use std::sync::mpsc;
 use uuid::Uuid;
 
 pub(crate) enum ExplorerJobEvent {
+    TrashListed {
+        account: Uuid,
+        revision: u64,
+        append: bool,
+        result: Result<opendrive_drive::TrashPage, String>,
+    },
+    TrashChanged {
+        account: Uuid,
+        mutation: crate::runtime::explorer_trash::TrashMutation,
+        results: Vec<Result<crate::runtime::explorer_trash::TrashOutcome, String>>,
+    },
+    FavoriteResolved {
+        account_id: Uuid,
+        request: Uuid,
+        result: Result<ExplorerEntry, String>,
+    },
+    Inspected(
+        super::inspector::InspectorRequest,
+        Box<super::inspector::InspectorResult>,
+    ),
+    Collaboration {
+        account_id: Uuid,
+        result: super::collaboration::CollaborationResult,
+    },
+    LocalFiles {
+        key: (Uuid, NodeId),
+        files: Vec<opendrive_sync::LocalFile>,
+    },
     Listed {
         account_id: Uuid,
-        folder_id: NodeId,
-        entries: Vec<ExplorerEntry>,
+        requested_folder: Option<NodeId>,
         epoch: u64,
+        result: Result<(NodeId, Vec<ExplorerEntry>), String>,
     },
     Mutated {
         account_id: Uuid,
@@ -43,7 +71,7 @@ pub(crate) enum ExplorerJobEvent {
     },
 }
 
-fn send_job(
+pub(super) fn send_job(
     tx: &mpsc::Sender<ExplorerJobEvent>,
     ctx: &Option<egui::Context>,
     event: ExplorerJobEvent,
@@ -62,7 +90,7 @@ enum BatchTrack {
 }
 
 impl ControlCenterApp {
-    fn spawn_explorer_job(
+    pub(super) fn spawn_explorer_job(
         &mut self,
         account_id: Uuid,
         work: impl FnOnce(Bridge) -> Result<ExplorerJobEvent, String> + Send + 'static,
@@ -106,28 +134,6 @@ impl ControlCenterApp {
 }
 
 impl ControlCenterApp {
-    pub(crate) fn spawn_explorer_list(
-        &mut self,
-        account_id: Uuid,
-        folder_id: Option<NodeId>,
-        force_refresh: bool,
-    ) {
-        let epoch = self
-            .explorer
-            .sessions
-            .get(&account_id)
-            .map_or(0, |s| s.cache_epoch);
-        self.spawn_explorer_job(account_id, move |bridge| {
-            let (fid, entries) = bridge.explorer_list(account_id, folder_id, force_refresh)?;
-            Ok(ExplorerJobEvent::Listed {
-                account_id,
-                folder_id: fid,
-                entries,
-                epoch,
-            })
-        });
-    }
-
     pub(crate) fn invalidate_account_folder_cache(&mut self, account_id: Uuid) {
         if let Some(s) = self.explorer.sessions.get_mut(&account_id) {
             s.invalidate_cache();

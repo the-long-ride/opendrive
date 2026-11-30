@@ -1,5 +1,6 @@
 //! Centered New Release Available modal with Open Release Page and Skip Version actions.
 
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{bento_card, pill_button, BentoLayerAccent, ButtonVariant, IconKind};
 use crate::desktop::UiAction;
@@ -17,6 +18,8 @@ pub fn render_release_modal(
     release: &ReleaseInfo,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ctx);
+    let t = |key| translate(lang, key);
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         actions.push(UiAction::DismissReleaseDialog);
         return;
@@ -39,11 +42,9 @@ pub fn render_release_modal(
     let modal_w = (overlay.width() - 64.0).clamp(320.0, 560.0);
     let center_offset_y = (top_y - screen.min.y) * 0.5;
     let max_body_h = (overlay.height() - 64.0 - 156.0).clamp(100.0, 320.0);
-    let subtitle = format!(
-        "{} is available (current: v{}).",
-        release.tag_name,
-        env!("CARGO_PKG_VERSION")
-    );
+    let subtitle = t("{release} is available (current: v{current}).")
+        .replace("{release}", &release.tag_name)
+        .replace("{current}", env!("CARGO_PKG_VERSION"));
     egui::Area::new(Id::unique("release_modal_card"))
         .anchor(egui::Align2::CENTER_CENTER, Vec2::new(0.0, center_offset_y))
         .order(egui::Order::Foreground)
@@ -54,12 +55,12 @@ pub fn render_release_modal(
                 ui,
                 pal,
                 BentoLayerAccent::Dual,
-                "New OpenDrive Release",
+                t("New OpenDrive Release"),
                 Some(&subtitle),
                 None,
                 |ui| {
                     let notes = if release.body.trim().is_empty() {
-                        "Open the GitHub release page to download the latest installer or portable build."
+                        t("Open the GitHub release page to download the latest installer or portable build.")
                     } else {
                         release.body.trim()
                     };
@@ -97,7 +98,7 @@ pub fn render_release_modal(
                             ui,
                             pal,
                             Some(IconKind::External),
-                            "Open Release Page",
+                            t("Open Release Page"),
                             ButtonVariant::Primary,
                             true,
                             true,
@@ -108,7 +109,7 @@ pub fn render_release_modal(
                             ui,
                             pal,
                             None,
-                            "Never Show This Version",
+                            t("Never Show This Version"),
                             ButtonVariant::Default,
                             true,
                             true,
@@ -120,7 +121,7 @@ pub fn render_release_modal(
                                 ui,
                                 pal,
                                 Some(IconKind::Close),
-                                "Later",
+                                t("Later"),
                                 ButtonVariant::Default,
                                 true,
                                 true,

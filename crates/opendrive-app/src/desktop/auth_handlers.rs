@@ -35,6 +35,17 @@ impl ControlCenterApp {
                     ));
                 }
                 AuthEvent::Completed { state, message } => {
+                    if self
+                        .auth_session
+                        .as_ref()
+                        .is_some_and(|session| session.activity_upgrade)
+                    {
+                        self.state = *state;
+                        self.auth_session = None;
+                        self.reload_inspector();
+                        self.set_ok(message);
+                        continue;
+                    }
                     self.state = *state;
                     self.auth_session = None;
                     self.reauth_account_id = None;
@@ -51,6 +62,15 @@ impl ControlCenterApp {
                     self.bridge.spawn_mount_sync(self.repaint_ctx.clone());
                 }
                 AuthEvent::Failed(err) => {
+                    if self
+                        .auth_session
+                        .as_ref()
+                        .is_some_and(|session| session.activity_upgrade)
+                    {
+                        self.auth_session = None;
+                        self.set_err(format!("Drive Activity authorization failed: {err}"));
+                        continue;
+                    }
                     let target = self
                         .auth_session
                         .as_ref()

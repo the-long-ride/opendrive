@@ -1,3 +1,4 @@
+use crate::trash::is_trashed;
 use crate::types::file_to_json;
 use crate::{FakeDrive, FakeFile};
 
@@ -16,12 +17,10 @@ impl FakeDrive {
 
     pub fn list_shared_with_me(&self) -> Vec<FakeFile> {
         let ex = self.extras.lock().unwrap();
-        let mut out: Vec<_> = self
-            .files
-            .lock()
-            .unwrap()
+        let files = self.files.lock().unwrap();
+        let mut out: Vec<_> = files
             .values()
-            .filter(|f| ex.shared_with_me.contains(&f.id) && !f.trashed)
+            .filter(|f| ex.shared_with_me.contains(&f.id) && !is_trashed(&files, f))
             .cloned()
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -62,13 +61,11 @@ impl FakeDrive {
 
     pub fn list_not_in_root(&self) -> Vec<FakeFile> {
         let root_real = self.root_real_id();
-        let mut out: Vec<_> = self
-            .files
-            .lock()
-            .unwrap()
+        let files = self.files.lock().unwrap();
+        let mut out: Vec<_> = files
             .values()
             .filter(|f| {
-                !f.trashed
+                !is_trashed(&files, f)
                     && f.id != "root"
                     && Some(f.id.as_str()) != root_real.as_deref()
                     && !f
@@ -83,7 +80,9 @@ impl FakeDrive {
     }
 
     pub fn file_to_json(&self, f: &FakeFile) -> serde_json::Value {
-        file_to_json(f, &self.extras.lock().unwrap())
+        let mut value = file_to_json(f, &self.extras.lock().unwrap());
+        value["trashed"] = is_trashed(&self.files.lock().unwrap(), f).into();
+        value
     }
 
     pub fn copy_file(

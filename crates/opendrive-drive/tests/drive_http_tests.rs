@@ -1,6 +1,6 @@
 //! HTTP integration tests for `DriveClient` against `FakeDriveServer`.
 
-use opendrive_drive::{is_native_google_doc, DriveClient, DriveError};
+use opendrive_drive::{is_native_google_doc, DriveClient, DriveError, TransferMeter};
 use opendrive_fake_drive::{FakeAbout, FakeDrive, FakeDriveServer, FakeFile};
 use serde_json::json;
 use std::sync::Arc;
@@ -92,6 +92,8 @@ async fn list_download_update_trash_and_changes() {
 #[tokio::test]
 async fn resumable_upload_multi_chunk_and_empty() {
     let (drive, client, handle) = setup().await;
+    let meter = Arc::new(TransferMeter::default());
+    let client = client.with_transfer_meter(Arc::clone(&meter));
 
     let uri = client
         .create_resumable(&json!({
@@ -103,11 +105,23 @@ async fn resumable_upload_multi_chunk_and_empty() {
         .unwrap();
     let first = client.upload_chunk(&uri, 0, 10, b"hello").await.unwrap();
     assert!(first.is_none());
+    assert_eq!(meter.rates().upload_bytes_per_sec, 2);
     let second = client.upload_chunk(&uri, 5, 10, b"world").await.unwrap();
     let uploaded = second.expect("final chunk returns file");
     assert_eq!(uploaded.name, "big.bin");
     assert_eq!(uploaded.size, Some(10));
     assert_eq!(drive.get_file(&uploaded.id).unwrap().content, b"helloworld");
+    assert_eq!(meter.rates().upload_bytes_per_sec, 5);
+    assert_eq!(meter.rates().download_bytes_per_sec, 0);
+    assert_eq!(
+        client
+            .download_range(&uploaded.id, 0, 10)
+            .await
+            .unwrap()
+            .len(),
+        10
+    );
+    assert_eq!(meter.rates().download_bytes_per_sec, 5);
 
     let empty_uri = client
         .create_resumable(&json!({ "name": "empty.txt", "parents": ["root"] }))

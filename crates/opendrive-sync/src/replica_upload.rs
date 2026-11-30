@@ -16,6 +16,7 @@ pub(crate) const FOLDER_MIME: &str = "application/vnd.google-apps.folder";
 
 impl SyncEngine {
     pub async fn flush_account_uploads(&self, account_id: Uuid) -> Result<usize> {
+        let _worker = self.upload_worker.lock().await;
         let mut flushed = 0usize;
         loop {
             let next = self
@@ -76,7 +77,7 @@ impl SyncEngine {
                     .await?;
                 let node_id = match existing {
                     Some(n) => n.id,
-                    None => self.store.lock().next_id().map_err(sync_err)?,
+                    None => self.store.lock().reserve_node_id().map_err(sync_err)?,
                 };
                 let upserted = node_from_drive_file(
                     node_id,
@@ -149,7 +150,7 @@ impl SyncEngine {
             .await
             .map_err(sync_err)?
             .ok_or_else(|| SyncError::Other("folder creation returned no metadata".into()))?;
-        let id = self.store.lock().next_id().map_err(sync_err)?;
+        let id = self.store.lock().reserve_node_id().map_err(sync_err)?;
         let mut node = node_from_drive_file(id, account_id, parent_node as i64, "folder", &df, 0);
         node.state = state;
         self.store.lock().upsert_node(&node).map_err(sync_err)?;
@@ -164,12 +165,7 @@ impl SyncEngine {
         parent_drive: &str,
         data: &[u8],
     ) -> Result<DriveFile> {
-        let meta = if drive_id.is_empty() {
-            serde_json::json!({ "name": name, "parents": [parent_drive] })
-        } else {
-            serde_json::json!({ "id": drive_id, "name": name })
-        };
-        let uri = client.create_resumable(&meta).await.map_err(sync_err)?;
+        let uri = start_content_upload(client, drive_id, name, parent_drive).await?;
         let total = data.len() as u64;
         let df = if total == 0 {
             client
@@ -233,6 +229,24 @@ impl SyncEngine {
             Ok(node.drive_id)
         }
     }
+}
+
+pub(crate) async fn start_content_upload(
+    client: &DriveClient,
+    drive_id: &str,
+    name: &str,
+    parent_drive: &str,
+) -> Result<String> {
+    if drive_id.is_empty() {
+        client
+            .create_resumable(&serde_json::json!({ "name": name, "parents": [parent_drive] }))
+            .await
+    } else {
+        client
+            .update_resumable(drive_id, &serde_json::json!({ "name": name }))
+            .await
+    }
+    .map_err(sync_err)
 }
 
 pub(crate) fn node_from_drive_file(

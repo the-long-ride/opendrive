@@ -1,9 +1,25 @@
 //! Per-account Cloud Explorer visited folder path cache state transitions.
 
+use super::jobs::ExplorerJobEvent;
 use super::{AccountExplorerSession, ExplorerScope};
+use crate::design::i18n::tr;
+use crate::design::theme::ThemePalette;
 use crate::runtime::explorer_ops::ExplorerEntry;
+use eframe::egui;
 use opendrive_sync::NodeId;
 use uuid::Uuid;
+
+pub(super) fn render_listing_status(ui: &mut egui::Ui, pal: &ThemePalette, pending: bool) {
+    ui.horizontal(|ui| {
+        let message = if pending {
+            ui.add(egui::Spinner::new().size(14.0).color(pal.pop_cyan));
+            "Loading Drive folder..."
+        } else {
+            "Folder unavailable. Click Refresh to retry."
+        };
+        ui.label(egui::RichText::new(tr(ui, message)).color(pal.text_muted));
+    });
+}
 
 impl AccountExplorerSession {
     pub(crate) fn apply_scope_switch(&mut self, root_id: NodeId, scope: ExplorerScope) {
@@ -53,6 +69,10 @@ impl AccountExplorerSession {
 }
 
 impl super::ExplorerState {
+    pub(super) fn is_listing(&self, account_id: Uuid, folder_id: Option<NodeId>) -> bool {
+        self.pending_lists.contains_key(&(account_id, folder_id))
+    }
+
     pub fn active_session(&self) -> Option<&AccountExplorerSession> {
         self.active_account_id.and_then(|id| self.sessions.get(&id))
     }
@@ -65,6 +85,7 @@ impl super::ExplorerState {
     pub fn current_folder_id(&self, account_id: Uuid) -> Option<opendrive_sync::NodeId> {
         self.sessions
             .get(&account_id)
+            .filter(|s| !s.scope.is_virtual())
             .and_then(|s| s.breadcrumbs.last().map(|(id, _)| *id))
     }
 
@@ -108,10 +129,87 @@ impl super::ExplorerState {
 }
 
 impl crate::desktop::ControlCenterApp {
+    pub(crate) fn spawn_explorer_list(
+        &mut self,
+        account_id: Uuid,
+        requested_folder: Option<NodeId>,
+        force_refresh: bool,
+    ) {
+        *self
+            .explorer
+            .pending_lists
+            .entry((account_id, requested_folder))
+            .or_default() += 1;
+        let epoch = self
+            .explorer
+            .sessions
+            .get(&account_id)
+            .map_or(0, |s| s.cache_epoch);
+        self.spawn_explorer_job(account_id, move |bridge| {
+            Ok(ExplorerJobEvent::Listed {
+                account_id,
+                requested_folder,
+                epoch,
+                result: bridge.explorer_list(account_id, requested_folder, force_refresh),
+            })
+        });
+    }
+
+    pub(crate) fn finish_explorer_list(
+        &mut self,
+        account_id: Uuid,
+        requested_folder: Option<NodeId>,
+        epoch: u64,
+        result: Result<(NodeId, Vec<ExplorerEntry>), String>,
+    ) {
+        self.explorer.dec_busy(account_id);
+        let key = (account_id, requested_folder);
+        if let Some(count) = self.explorer.pending_lists.get_mut(&key) {
+            *count -= 1;
+            if *count == 0 {
+                self.explorer.pending_lists.remove(&key);
+            }
+        }
+        if self
+            .explorer
+            .sessions
+            .get(&account_id)
+            .is_some_and(|s| s.scope.is_virtual())
+        {
+            return;
+        }
+        match result {
+            Ok((folder_id, entries)) => {
+                let cache_on = self.state.settings.explorer_folder_cache;
+                let session = self.explorer.sessions.entry(account_id).or_default();
+                if session.breadcrumbs.is_empty() {
+                    session
+                        .breadcrumbs
+                        .push((folder_id, session.scope.label().into()));
+                }
+                session.record_folder_entries(folder_id, entries, cache_on, Some(epoch));
+            }
+            Err(error) => self.set_err(error),
+        }
+    }
+
     pub(crate) fn switch_explorer_scope(&mut self, aid: Uuid, scope: ExplorerScope) {
+        self.explorer.favorite_open_request = None;
         let res = match scope {
             ExplorerScope::MyDrive => self.bridge.explorer_root_node(aid),
             ExplorerScope::SharedWithMe => self.bridge.explorer_shared_with_me_node(aid),
+            ExplorerScope::Favorites | ExplorerScope::Trash => {
+                let session = self.explorer.sessions.entry(aid).or_default();
+                session.scope = scope;
+                session.invalidate_cache();
+                session.breadcrumbs.clear();
+                session.entries.clear();
+                session.clear_selection();
+                session.search_query.clear();
+                session.loaded = false;
+                self.refresh_virtual_scope(aid, scope);
+                return;
+            }
         };
         match res {
             Ok(fid) => {
@@ -123,6 +221,14 @@ impl crate::desktop::ControlCenterApp {
                 self.navigate_explorer_folder(aid, fid);
             }
             Err(err) => self.set_err(err),
+        }
+    }
+
+    pub(super) fn refresh_virtual_scope(&mut self, aid: Uuid, scope: ExplorerScope) {
+        match scope {
+            ExplorerScope::Favorites => self.refresh_favorites(aid),
+            ExplorerScope::Trash => self.refresh_trash(aid, false),
+            _ => {}
         }
     }
 }

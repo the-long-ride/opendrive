@@ -80,7 +80,7 @@ impl SyncEngine {
                     );
                     let id = match existing.as_ref() {
                         Some(cur) => cur.id,
-                        None => match store.next_id() {
+                        None => match store.reserve_node_id() {
                             Ok(n) => n,
                             Err(_) => continue,
                         },

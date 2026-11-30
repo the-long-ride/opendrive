@@ -1,0 +1,130 @@
+My Drive	Drive của tôi	Mi unidad	我的云端硬盘	マイドライブ	내 드라이브	Мой Диск
+Shared with me	Được chia sẻ với tôi	Compartido conmigo	与我共享	共有アイテム	공유 문서함	Доступные мне
+Favorites	Yêu thích	Favoritos	收藏夹	お気に入り	즐겨찾기	Избранное
+Trash	Thùng rác	Papelera	回收站	ゴミ箱	휴지통	Корзина
+Dashboard	Tổng quan	Panel principal	控制台	ダッシュボード	대시보드	Панель управления
+New Account	Tài khoản mới	Nueva cuenta	新建账号	新しいアカウント	새 계정	Новый аккаунт
+Drive Accounts	Tài khoản Drive	Cuentas de Drive	云端硬盘账号	ドライブのアカウント	Drive 계정	Аккаунты Диска
+No accounts connected yet.	Chưa kết nối tài khoản nào.	Aún no hay cuentas conectadas.	尚未连接账号。	アカウントはまだ接続されていません。	아직 연결된 계정이 없습니다.	Пока нет подключённых аккаунтов.
+Search folder...	Tìm trong thư mục...	Buscar en la carpeta...	搜索文件夹…	フォルダ内を検索…	폴더 내 검색…	Поиск в папке…
+Loading Drive folder...	Đang tải thư mục Drive...	Cargando carpeta de Drive...	正在加载云端硬盘文件夹…	ドライブのフォルダを読み込み中…	Drive 폴더 불러오는 중…	Загрузка папки Диска…
+Folder unavailable. Click Refresh to retry.	Không thể mở thư mục. Bấm Làm mới để thử lại.	Carpeta no disponible. Haz clic en Actualizar para reintentar.	文件夹不可用。点击刷新重试。	フォルダを利用できません。更新をクリックして再試行してください。	폴더를 사용할 수 없습니다. 새로 고침을 클릭하여 다시 시도하세요.	Папка недоступна. Нажмите «Обновить», чтобы повторить попытку.
+Select or connect an account to explore files.	Chọn hoặc kết nối tài khoản để duyệt tệp.	Selecciona o conecta una cuenta para explorar los archivos.	选择或连接账号以浏览文件。	ファイルを参照するにはアカウントを選択または接続してください。	파일을 탐색하려면 계정을 선택하거나 연결하세요.	Выберите или подключите аккаунт, чтобы просмотреть файлы.
+Name	Tên	Nombre	名称	名前	이름	Имя
+Sync State	Trạng thái đồng bộ	Estado de sincronización	同步状态	同期状態	동기화 상태	Статус синхронизации
+Modified	Đã sửa	Modificado	修改时间	更新日時	수정 시간	Изменён
+Size	Kích thước	Tamaño	大小	サイズ	크기	Размер
+Sort by	Sắp xếp theo	Ordenar por	排序依据	並べ替え：	정렬 기준	Сортировка по
+ascending	tăng dần	ascendente	升序	昇順	오름차순	по возрастанию
+descending	giảm dần	descendente	降序	降順	내림차순	по убыванию
+Clear selection	Bỏ chọn	Borrar selección	清除选择	選択を解除	선택 해제	Снять выделение
+Clear Selection	Bỏ chọn	Borrar selección	清除选择	選択を解除	선택 해제	Снять выделение
+Select all visible items	Chọn mọi mục đang hiển thị	Seleccionar todos los elementos visibles	选择所有可见项目	表示中の項目をすべて選択	보이는 항목 모두 선택	Выделить все видимые элементы
+Selected	Đã chọn	Seleccionados	已选择	選択済み	선택됨	Выбрано
+More	Thêm	Más	更多	その他	더 보기	Ещё
+Sync	Đồng bộ	Sincronizar	同步	同期	동기화	Синхронизация
+Sync Down	Đồng bộ xuống	Sincronizar descarga	向下同步	ダウンロード同期	다운로드 동기화	Скачать и синхронизировать
+Sync Up	Đồng bộ lên	Sincronizar subida	向上同步	アップロード同期	업로드 동기화	Отправить и синхронизировать
+Sync Up & Clear Local	Đồng bộ lên và xóa bản cục bộ	Sincronizar subida y limpiar copia local	向上同步并清除本地副本	アップロード同期してローカルコピーを削除	업로드 동기화 후 로컬 사본 지우기	Отправить и удалить локальную копию
+Copy Stream URL	Sao chép URL phát trực tuyến	Copiar URL de streaming	复制流式播放网址	ストリーミング URL をコピー	스트리밍 URL 복사	Копировать URL трансляции
+Clear Clipboard	Xóa bảng tạm	Vaciar portapapeles	清空剪贴板	クリップボードをクリア	클립보드 지우기	Очистить буфер обмена
+Upload Files	Tải tệp lên	Subir archivos	上传文件	ファイルをアップロード	파일 업로드	Загрузить файлы
+Upload Folder	Tải thư mục lên	Subir carpeta	上传文件夹	フォルダをアップロード	폴더 업로드	Загрузить папку
+Rename	Đổi tên	Renombrar	重命名	名前を変更	이름 바꾸기	Переименовать
+Copy	Sao chép	Copiar	复制	コピー	복사	Копировать
+Move	Di chuyển	Mover	移动	移動	이동	Переместить
+Delete	Xóa	Eliminar	删除	削除	삭제	Удалить
+Move Here	Di chuyển đến đây	Mover aquí	移动到此处	ここに移動	여기로 이동	Переместить сюда
+Paste Copy Here	Dán bản sao vào đây	Pegar copia aquí	将副本粘贴到此处	ここにコピーを貼り付け	여기에 사본 붙여넣기	Вставить копию сюда
+Open With	Mở bằng	Abrir con	打开方式	アプリで開く	연결 프로그램	Открыть с помощью
+Share	Chia sẻ	Compartir	共享	共有	공유	Поделиться
+Copy Drive Link	Sao chép liên kết Drive	Copiar enlace de Drive	复制云端硬盘链接	ドライブのリンクをコピー	Drive 링크 복사	Копировать ссылку на Диск
+Version History	Lịch sử phiên bản	Historial de versiones	版本历史记录	変更履歴	버전 기록	История версий
+Add to Favorites	Thêm vào Yêu thích	Añadir a favoritos	添加到收藏夹	お気に入りに追加	즐겨찾기에 추가	Добавить в избранное
+Refresh	Làm mới	Actualizar	刷新	更新	새로 고침	Обновить
+Restore	Khôi phục	Restaurar	还原	復元	복원	Восстановить
+Delete Permanently	Xóa vĩnh viễn	Eliminar permanentemente	永久删除	完全に削除	완전히 삭제	Удалить навсегда
+New Folder	Thư mục mới	Nueva carpeta	新建文件夹	新しいフォルダ	새 폴더	Новая папка
+Details	Chi tiết	Detalles	详细信息	詳細	세부 정보	Сведения
+Preview	Xem trước	Vista previa	预览	プレビュー	미리보기	Предпросмотр
+Metadata	Thông tin tệp	Datos del archivo	文件信息	ファイル情報	파일 정보	Сведения о файле
+Description	Mô tả	Descripción	内容	内容	설명	Описание
+Close Explorer Details	Đóng chi tiết trình duyệt tệp	Cerrar detalles del explorador	关闭浏览器详细信息	エクスプローラーの詳細を閉じる	탐색기 세부 정보 닫기	Закрыть сведения проводника
+Open Explorer Details	Mở chi tiết trình duyệt tệp	Abrir detalles del explorador	打开浏览器详细信息	エクスプローラーの詳細を開く	탐색기 세부 정보 열기	Открыть сведения проводника
+Explorer Details	Chi tiết trình duyệt tệp	Detalles del explorador	浏览器详细信息	エクスプローラーの詳細	탐색기 세부 정보	Сведения проводника
+Select a file or folder.	Chọn một tệp hoặc thư mục.	Selecciona un archivo o una carpeta.	请选择文件或文件夹。	ファイルまたはフォルダを選択してください。	파일 또는 폴더를 선택하세요.	Выберите файл или папку.
+Loading preview	Đang tải bản xem trước	Cargando vista previa	正在加载预览	プレビューを読み込み中	미리보기 불러오는 중	Загрузка предпросмотра
+Preview unavailable	Không có bản xem trước	Vista previa no disponible	预览不可用	プレビューを利用できません	미리보기 사용 불가	Предпросмотр недоступен
+Type	Loại	Tipo	类型	種類	유형	Тип
+Created	Đã tạo	Creado	创建时间	作成日時	만든 시간	Создан
+Owner	Chủ sở hữu	Propietario	所有者	所有者	소유자	Владелец
+Recent activity	Hoạt động gần đây	Actividad reciente	近期活动	最近のアクティビティ	최근 활동	Недавние действия
+No recent activity.	Không có hoạt động gần đây.	No hay actividad reciente.	没有近期活动。	最近のアクティビティはありません。	최근 활동이 없습니다.	Недавних действий нет.
+Authorizing Drive Activity	Đang cấp quyền Hoạt động Drive	Autorizando la actividad de Drive	正在授权云端硬盘活动	ドライブのアクティビティを認可中	Drive 활동 승인 중	Авторизация действий на Диске
+Open Sign-in	Mở trang đăng nhập	Abrir inicio de sesión	打开登录页面	ログイン画面を開く	로그인 열기	Открыть вход
+Copy Sign-in Link	Sao chép liên kết đăng nhập	Copiar enlace de inicio de sesión	复制登录链接	ログインリンクをコピー	로그인 링크 복사	Копировать ссылку для входа
+Enable the Drive Activity API in your Google Cloud project, then refresh.	Bật API Hoạt động Drive trong dự án Google Cloud, sau đó làm mới.	Habilita la API de actividad de Drive en tu proyecto de Google Cloud y actualiza.	在 Google Cloud 项目中启用 Drive Activity API，然后刷新。	Google Cloud プロジェクトで Drive Activity API を有効にしてから更新してください。	Google Cloud 프로젝트에서 Drive Activity API를 활성화한 뒤 새로 고침하세요.	Включите Drive Activity API в проекте Google Cloud и обновите данные.
+Google authorization is required for the activity feed.	Cần cấp quyền Google để xem nguồn cấp hoạt động.	La fuente de actividad requiere autorización de Google.	查看活动动态需要 Google 授权。	アクティビティの表示には Google の認可が必要です。	활동 피드를 보려면 Google 승인이 필요합니다.	Для просмотра действий нужна авторизация Google.
+Enable the Drive Activity API in your Google Cloud project before authorizing.	Bật API Hoạt động Drive trong dự án Google Cloud trước khi cấp quyền.	Habilita la API de actividad de Drive en tu proyecto de Google Cloud antes de autorizar.	授权前请在 Google Cloud 项目中启用 Drive Activity API。	認可前に Google Cloud プロジェクトで Drive Activity API を有効にしてください。	승인하기 전에 Google Cloud 프로젝트에서 Drive Activity API를 활성화하세요.	Перед авторизацией включите Drive Activity API в проекте Google Cloud.
+Authorize Drive Activity	Cấp quyền Hoạt động Drive	Autorizar la actividad de Drive	授权云端硬盘活动	ドライブのアクティビティを認可	Drive 활동 승인	Разрешить просмотр действий на Диске
+Drive Activity is unavailable for this item.	Không thể xem Hoạt động Drive của mục này.	La actividad de Drive no está disponible para este elemento.	此项目的云端硬盘活动不可用。	この項目のドライブ アクティビティは利用できません。	이 항목의 Drive 활동을 사용할 수 없습니다.	Действия на Диске для этого элемента недоступны.
+Item	Mục	Elemento	项目	項目	항목	Элемент
+Root	Gốc	Raíz	根目录	ルート	루트	Корень
+Updating Trash	Đang cập nhật Thùng rác	Actualizando papelera	正在更新回收站	ゴミ箱を更新中	휴지통 업데이트 중	Обновление корзины
+Loading Trash	Đang tải Thùng rác	Cargando papelera	正在加载回收站	ゴミ箱を読み込み中	휴지통 불러오는 중	Загрузка корзины
+Load more to continue browsing Trash.	Tải thêm để tiếp tục duyệt Thùng rác.	Carga más elementos para seguir explorando la papelera.	加载更多以继续浏览回收站。	ゴミ箱を続けて参照するには、さらに読み込んでください。	휴지통을 계속 보려면 더 불러오세요.	Загрузите ещё элементы, чтобы продолжить просмотр корзины.
+No items in Trash here.	Không có mục nào trong Thùng rác ở đây.	No hay elementos en la papelera aquí.	这里的回收站中没有项目。	ここにはゴミ箱の項目がありません。	여기에는 휴지통 항목이 없습니다.	Здесь нет элементов в корзине.
+Load More	Tải thêm	Cargar más	加载更多	さらに読み込む	더 불러오기	Загрузить ещё
+Permanently Delete	Xóa vĩnh viễn	Eliminar permanentemente	永久删除	完全に削除	완전히 삭제	Удалить навсегда
+Permanently delete '{name}' from Google Drive?	Xóa vĩnh viễn '{name}' khỏi Google Drive?	¿Eliminar permanentemente '{name}' de Google Drive?	要从 Google 云端硬盘永久删除“{name}”吗？	「{name}」を Google ドライブから完全に削除しますか？	Google Drive에서 '{name}'을(를) 완전히 삭제할까요?	Удалить «{name}» с Google Диска навсегда?
+Permanently delete {count} items from Google Drive?	Xóa vĩnh viễn {count} mục khỏi Google Drive?	¿Eliminar permanentemente {count} elementos de Google Drive?	要从 Google 云端硬盘永久删除 {count} 个项目吗？	{count} 件の項目を Google ドライブから完全に削除しますか？	Google Drive에서 항목 {count}개를 완전히 삭제할까요?	Удалить с Google Диска выбранные элементы ({count}) навсегда?
+This can also permanently delete the folder's contents. This action cannot be undone.	Thao tác này cũng có thể xóa vĩnh viễn nội dung thư mục và không thể hoàn tác.	Esto también puede eliminar permanentemente el contenido de la carpeta. Esta acción no se puede deshacer.	这也可能永久删除文件夹中的内容。此操作无法撤消。	フォルダの内容も完全に削除されることがあります。この操作は元に戻せません。	폴더 내용도 완전히 삭제될 수 있습니다. 이 작업은 되돌릴 수 없습니다.	Содержимое папки также может быть удалено навсегда. Это действие нельзя отменить.
+This action cannot be undone.	Không thể hoàn tác thao tác này.	Esta acción no se puede deshacer.	此操作无法撤消。	この操作は元に戻せません。	이 작업은 되돌릴 수 없습니다.	Это действие нельзя отменить.
+Folder	Thư mục	Carpeta	文件夹	フォルダ	폴더	Папка
+Shortcut	Lối tắt	Acceso directo	快捷方式	ショートカット	바로가기	Ярлык
+No favorites here. Add a Drive shortcut or create a folder.	Chưa có mục yêu thích ở đây. Hãy thêm lối tắt Drive hoặc tạo thư mục.	Aquí no hay favoritos. Añade un acceso directo de Drive o crea una carpeta.	这里没有收藏项目。添加云端硬盘快捷方式或创建文件夹。	ここにはお気に入りがありません。ドライブへのショートカットを追加するか、フォルダを作成してください。	여기에 즐겨찾기가 없습니다. Drive 바로가기를 추가하거나 폴더를 만드세요.	Здесь нет избранного. Добавьте ярлык Диска или создайте папку.
+New Favorites Folder	Thư mục Yêu thích mới	Nueva carpeta de favoritos	新建收藏夹文件夹	お気に入りフォルダを新規作成	새 즐겨찾기 폴더	Новая папка в избранном
+Create Folder	Tạo thư mục	Crear carpeta	创建文件夹	フォルダを作成	폴더 만들기	Создать папку
+Add Shortcut	Thêm lối tắt	Añadir acceso directo	添加快捷方式	ショートカットを追加	바로가기 추가	Добавить ярлык
+Rename Favorite	Đổi tên mục yêu thích	Renombrar favorito	重命名收藏项	お気に入りの名前を変更	즐겨찾기 이름 바꾸기	Переименовать избранное
+Save Name	Lưu tên	Guardar nombre	保存名称	名前を保存	이름 저장	Сохранить имя
+Move Favorite	Di chuyển mục yêu thích	Mover favorito	移动收藏项	お気に入りを移動	즐겨찾기 이동	Переместить избранное
+Move Favorites	Di chuyển các mục yêu thích	Mover favoritos	移动所选收藏项	選択したお気に入りを移動	선택한 즐겨찾기 이동	Переместить выбранное избранное
+Remove Favorite	Xóa khỏi Yêu thích	Quitar favorito	移除收藏项	お気に入りを解除	즐겨찾기 제거	Убрать из избранного
+Remove Favorites	Xóa các mục khỏi Yêu thích	Quitar favoritos	移除所选收藏项	選択したお気に入りを解除	선택한 즐겨찾기 제거	Убрать выбранное из избранного
+Remove '{name}' from Favorites? Any shortcuts inside the folder will also be removed.	Xóa '{name}' khỏi Yêu thích? Các lối tắt trong thư mục cũng sẽ bị xóa.	¿Quitar '{name}' de favoritos? También se quitarán los accesos directos dentro de la carpeta.	从收藏夹中移除“{name}”吗？其中的快捷方式也会被移除。	「{name}」をお気に入りから解除しますか？ フォルダ内のショートカットも削除されます。	즐겨찾기에서 '{name}'을(를) 제거할까요? 폴더의 바로가기도 함께 제거됩니다.	Убрать «{name}» из избранного? Ярлыки внутри папки тоже будут удалены.
+Remove {count} items from Favorites? Any shortcuts inside selected folders will also be removed.	Xóa {count} mục khỏi Yêu thích? Các lối tắt trong những thư mục đã chọn cũng sẽ bị xóa.	¿Quitar {count} elementos de favoritos? También se quitarán los accesos directos dentro de las carpetas seleccionadas.	从收藏夹中移除 {count} 个项目吗？所选文件夹中的快捷方式也会被移除。	{count} 件のお気に入りを解除しますか？ 選択したフォルダ内のショートカットも削除されます。	즐겨찾기에서 항목 {count}개를 제거할까요? 선택한 폴더의 바로가기도 함께 제거됩니다.	Убрать выбранные элементы ({count}) из избранного? Ярлыки внутри выбранных папок тоже будут удалены.
+Drive files and folders stay in Drive.	Tệp và thư mục trên Drive vẫn giữ nguyên.	Los archivos y carpetas permanecen en Drive.	云端硬盘上的文件和文件夹会保留。	ドライブ内のファイルやフォルダは保持されます。	Drive 파일과 폴더는 Drive에 남습니다.	Файлы и папки остаются на Диске.
+This folder is empty. Drop files here or click Upload.	Thư mục trống. Thả tệp vào đây hoặc bấm Tải lên.	Esta carpeta está vacía. Arrastra archivos aquí o haz clic en Subir.	此文件夹为空。将文件拖到此处或点击上传。	このフォルダは空です。ファイルをドロップするか、アップロードをクリックしてください。	이 폴더는 비어 있습니다. 여기에 파일을 놓거나 업로드를 클릭하세요.	Папка пуста. Перетащите сюда файлы или нажмите «Отправка».
+No items match your search filter.	Không có mục nào khớp với bộ lọc tìm kiếm.	Ningún elemento coincide con el filtro de búsqueda.	找不到符合搜索条件的项目。	検索条件に一致する項目がありません。	검색 필터에 맞는 항목이 없습니다.	По вашему фильтру поиска ничего не найдено.
+On this device	Trên thiết bị này	En este dispositivo	在此设备上	このデバイス上	이 기기에 있음	На этом устройстве
+Upload to Drive	Tải lên Drive	Subir a Drive	上传到云端硬盘	ドライブにアップロード	Drive에 업로드	Отправить на Диск
+Collaboration	Cộng tác	Colaboración	协作	共同作業	공동 작업	Совместная работа
+Owned by a shared drive	Thuộc sở hữu của bộ nhớ dùng chung	Propiedad de una unidad compartida	由共享云端硬盘所有	共有ドライブが所有	공유 드라이브 소유	Принадлежит общему диску
+Owner details unavailable	Không có thông tin chủ sở hữu	Datos del propietario no disponibles	无法获取所有者信息	オーナー情報を取得できません	소유자 정보를 사용할 수 없습니다	Сведения о владельце недоступны
+Unknown name	Tên không xác định	Nombre desconocido	未知名称	不明な名前	알 수 없는 이름	Неизвестное имя
+Email unavailable	Không có email	Correo no disponible	无法获取邮箱	メールアドレスを取得できません	이메일을 사용할 수 없습니다	Электронная почта недоступна
+Copy Email	Sao chép email	Copiar correo	复制邮箱	メールをコピー	이메일 복사	Копировать электронную почту
+Version history	Lịch sử phiên bản	Historial de versiones	版本历史记录	変更履歴	버전 기록	История версий
+Google Drive returned no revisions.	Google Drive không trả về phiên bản nào.	Google Drive no devolvió revisiones.	Google 云端硬盘未返回任何修订版本。	Google ドライブから変更履歴が返されませんでした。	Google Drive에서 버전 기록을 반환하지 않았습니다.	Google Диск не вернул версии файла.
+Date unavailable	Không có ngày	Fecha no disponible	日期不可用	日付を取得できません	날짜를 사용할 수 없습니다	Дата недоступна
+Revision	Phiên bản	Revisión	修订版本	版	버전	Версия
+Restart Version History	Tải lại lịch sử phiên bản	Reiniciar historial de versiones	重新加载版本历史记录	変更履歴を再読み込み	버전 기록 다시 불러오기	Перезагрузить историю версий
+Load More Versions	Tải thêm phiên bản	Cargar más versiones	加载更多版本	さらに版を読み込む	버전 더 불러오기	Загрузить больше версий
+Load Version History	Tải lịch sử phiên bản	Cargar historial de versiones	加载版本历史记录	変更履歴を読み込む	버전 기록 불러오기	Загрузить историю версий
+Share with people	Chia sẻ với mọi người	Compartir con personas	与他人共享	ユーザーと共有	사용자와 공유	Поделиться с людьми
+This account is read-only.	Tài khoản này chỉ có quyền đọc.	Esta cuenta es de solo lectura.	此账号为只读账号。	このアカウントは読み取り専用です。	이 계정은 읽기 전용입니다.	Этот аккаунт доступен только для чтения.
+Google Drive does not allow sharing this item.	Google Drive không cho phép chia sẻ mục này.	Google Drive no permite compartir este elemento.	Google 云端硬盘不允许共享此项目。	Google ドライブではこのアイテムを共有できません。	Google Drive에서 이 항목을 공유할 수 없습니다.	Google Диск не разрешает делиться этим объектом.
+Email addresses separated by commas or new lines	Các địa chỉ email cách nhau bằng dấu phẩy hoặc dòng mới	Direcciones de correo separadas por comas o saltos de línea	用逗号或换行分隔电子邮件地址	メールアドレスはカンマまたは改行で区切ってください	이메일 주소는 쉼표 또는 줄바꿈으로 구분하세요	Разделяйте адреса электронной почты запятыми или переносами строк
+Viewer	Người xem	Lector	查看者	閲覧者	뷰어	Читатель
+Commenter	Người nhận xét	Comentador	评论者	コメント投稿者	댓글 작성자	Комментатор
+Editor	Người chỉnh sửa	Editor	编辑者	編集者	편집자	Редактор
+Sending invitations grants the selected access and notifies each recipient.	Gửi lời mời sẽ cấp quyền truy cập đã chọn và thông báo cho từng người nhận.	Al enviar las invitaciones, se concede el acceso seleccionado y se notifica a cada destinatario.	发送邀请后，收件人将获得所选访问权限并收到通知。	招待を送信すると、選択したアクセス権が付与され、各ユーザーに通知されます。	초대를 보내면 선택한 액세스 권한이 부여되고 각 수신자에게 알림이 전송됩니다.	Отправка приглашений предоставит выбранный доступ и уведомит каждого получателя.
+Confirm and Send	Xác nhận và gửi	Confirmar y enviar	确认并发送	確認して送信	확인 후 보내기	Подтвердить и отправить
+Invitation sent	Đã gửi lời mời	Invitación enviada	邀请已发送	招待を送信しました	초대를 보냈습니다	Приглашение отправлено
+Delete Items	Xóa các mục	Eliminar elementos	删除项目	項目を削除	항목 삭제	Удалить элементы
+Delete Item	Xóa mục	Eliminar elemento	删除项目	項目を削除	항목 삭제	Удалить элемент
+Move {count} selected items to Google Drive Trash and delete any local replicas or cached copies?	Chuyển {count} mục đã chọn vào Thùng rác Google Drive và xóa các bản sao cục bộ hoặc bản lưu trong bộ nhớ đệm?	¿Mover {count} elementos seleccionados a la papelera de Google Drive y eliminar las réplicas locales o copias en caché?	将选中的 {count} 个项目移至 Google 云端硬盘回收站，并删除本地副本或缓存副本吗？	選択した {count} 件を Google ドライブのゴミ箱に移動し、ローカルの複製やキャッシュを削除しますか？	선택한 항목 {count}개를 Google Drive 휴지통으로 이동하고 로컬 복제본이나 캐시 사본을 삭제할까요?	Переместить выбранные элементы ({count}) в корзину Google Диска и удалить локальные копии или кэшированные данные?
+folder	thư mục	carpeta	文件夹	フォルダ	폴더	папку
+file	tệp	archivo	文件	ファイル	파일	файл
+Move {kind} '{name}' to Google Drive Trash and delete any local replica or cached copy?	Chuyển {kind} '{name}' vào Thùng rác Google Drive và xóa bản sao cục bộ hoặc bản lưu trong bộ nhớ đệm?	¿Mover {kind} '{name}' a la papelera de Google Drive y eliminar la réplica local o la copia en caché?	将{kind}“{name}”移至 Google 云端硬盘回收站，并删除本地副本或缓存副本吗？	「{name}」を Google ドライブのゴミ箱に移動し、ローカルの複製やキャッシュを削除しますか？	{kind} '{name}'을(를) Google Drive 휴지통으로 이동하고 로컬 복제본이나 캐시 사본을 삭제할까요?	Переместить {kind} «{name}» в корзину Google Диска и удалить локальную или кэшированную копию?

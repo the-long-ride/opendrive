@@ -39,13 +39,6 @@ impl ControlCenterApp {
         self.ensure_font_catalog_loaded();
     }
 
-    pub fn open_cloud_console(&mut self) {
-        if let Err(err) = (self.auth_endpoints.browser_opener)("https://console.cloud.google.com/")
-        {
-            self.set_err(format!("Could not open browser: {err}"));
-        }
-    }
-
     pub fn toggle_theme(&mut self) {
         self.theme_mode = self.theme_mode.toggle();
     }

@@ -46,7 +46,7 @@ pub fn load_cached_avatar_bytes(data_dir: &Path, account_id: Uuid) -> Option<Vec
 }
 
 pub fn decode_avatar_color_image(bytes: &[u8]) -> Option<ColorImage> {
-    let img = image::load_from_memory(bytes).ok()?;
+    let img = crate::runtime::image_decode::decode_bounded(bytes, 4096, 32)?;
     let resized = img.resize(72, 72, FilterType::Triangle).into_rgba8();
     let mut canvas = image::RgbaImage::new(72, 72);
     let x = i64::from(72_u32.saturating_sub(resized.width())) / 2;

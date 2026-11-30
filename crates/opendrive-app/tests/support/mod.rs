@@ -1,6 +1,8 @@
 #![allow(dead_code)]
 //! Shared headless UI & FakeDrive test helpers for Cloud Explorer integration tests.
 
+pub mod inspector;
+
 use crate::common_auth_helpers::run_frame;
 use eframe::egui::{self, Event, Key, Modifiers, Pos2, RawInput, Rect, Shape, Vec2};
 use opendrive_app::design::theme::{palette, ThemeMode};

@@ -1,6 +1,7 @@
 //! Left sidebar for Cloud Explorer: Dashboard back button, account switcher with accurate quota, and Connect trigger.
 
 use crate::design::formatters::{derive_monogram, format_bytes, status_tone};
+use crate::design::i18n::tr;
 use crate::design::theme::{tone_badge_style, ThemePalette};
 use crate::design::widgets::{account_avatar, pill_button, ButtonVariant, IconKind};
 use crate::design::widgets_controls::usage_bar_color;
@@ -24,7 +25,7 @@ fn render_account_card(
     let alias = default_account_alias(&acct.nickname, &acct.email);
     let monogram = derive_monogram(&alias, &acct.email);
     let email = if acct.email.is_empty() {
-        "CLI OAuth pending"
+        tr(ui, "CLI OAuth pending")
     } else {
         &acct.email
     };
@@ -122,15 +123,32 @@ pub fn render_explorer_sidebar(
     actions: &mut Vec<UiAction>,
 ) {
     let active_id: Option<Uuid> = app.explorer.active_account_id;
+    let dashboard = tr(ui, "Dashboard");
+    let new_account = tr(ui, "New Account");
+    let buttons_width = crate::design::widgets::pill_button_width(
+        ui,
+        pal,
+        Some(IconKind::ArrowLeft),
+        dashboard,
+        true,
+        false,
+    ) + crate::design::widgets::pill_button_width(
+        ui,
+        pal,
+        Some(IconKind::Plus),
+        new_account,
+        true,
+        false,
+    ) + 6.0;
     ui.set_min_width(ui.available_width());
-    if ui.available_width() < 236.0 {
+    if ui.available_width() < buttons_width.max(236.0) {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
             if pill_button(
                 ui,
                 pal,
                 Some(IconKind::ArrowLeft),
-                "Dashboard",
+                dashboard,
                 ButtonVariant::TactilePill,
                 true,
                 true,
@@ -141,7 +159,7 @@ pub fn render_explorer_sidebar(
                 ui,
                 pal,
                 Some(IconKind::Plus),
-                "New Account",
+                new_account,
                 ButtonVariant::Primary,
                 true,
                 true,
@@ -157,7 +175,7 @@ pub fn render_explorer_sidebar(
                 ui,
                 pal,
                 Some(IconKind::ArrowLeft),
-                "Dashboard",
+                dashboard,
                 ButtonVariant::TactilePill,
                 true,
                 true,
@@ -169,7 +187,7 @@ pub fn render_explorer_sidebar(
                     ui,
                     pal,
                     Some(IconKind::Plus),
-                    "New Account",
+                    new_account,
                     ButtonVariant::Primary,
                     true,
                     true,
@@ -181,7 +199,7 @@ pub fn render_explorer_sidebar(
     }
     ui.add_space(8.0);
     ui.label(
-        RichText::new("Drive Accounts")
+        RichText::new(tr(ui, "Drive Accounts"))
             .size(12.5)
             .strong()
             .color(pal.text_muted),
@@ -217,7 +235,7 @@ pub fn render_explorer_sidebar(
         .show(ui, |ui| {
             if app.state.accounts.is_empty() {
                 ui.label(
-                    RichText::new("No accounts connected yet.")
+                    RichText::new(tr(ui, "No accounts connected yet."))
                         .size(12.0)
                         .color(pal.text_muted),
                 );

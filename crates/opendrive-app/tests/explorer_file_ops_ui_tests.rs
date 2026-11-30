@@ -8,7 +8,7 @@ use opendrive_app::desktop::{ControlCenterApp, ExplorerViewMode, UiAction};
 use opendrive_app::runtime::bridge::Bridge;
 use opendrive_app::runtime::cli::dispatch_bridge;
 use opendrive_app::runtime::mount_manager::MountManager;
-use opendrive_core::Settings;
+use opendrive_core::{Settings, UiLanguage};
 use opendrive_fake_drive::{FakeDriveServer, FakeFile};
 use opendrive_store::Store;
 use opendrive_sync::SyncEngine;
@@ -182,7 +182,9 @@ async fn explorer_clipping_cursor_and_ui_cli_file_ops_work() {
     };
     click(&mut app, fname_pos, egui::PointerButton::Primary);
     let sel_out = send_evs(&ctx, &mut app, Vec::new());
-    let sel_t = support::collect(&sel_out.shapes);
+    let more_pos = find_text(&sel_out.shapes, "More", true).unwrap().1;
+    click(&mut app, more_pos, egui::PointerButton::Primary);
+    let sel_t = support::collect(&send_evs(&ctx, &mut app, Vec::new()).shapes);
     assert!(
         has(&sel_t, "Rename")
             && has(&sel_t, "Copy")
@@ -193,6 +195,7 @@ async fn explorer_clipping_cursor_and_ui_cli_file_ops_work() {
         app.explorer.sessions[&a_id].selected_id,
         Some(eid(&app, a_id, &vis_name))
     );
+    egui::Popup::close_all(&ctx);
 
     let sel_pos = find_text(&sel_out.shapes, &vis_name, true).unwrap().1;
     click(&mut app, sel_pos, egui::PointerButton::Secondary);
@@ -222,10 +225,16 @@ async fn explorer_clipping_cursor_and_ui_cli_file_ops_work() {
     ));
     tap_key(&mut app, egui::Key::Escape, Modifiers::NONE);
     let _ = tap_key(&mut app, egui::Key::C, Modifiers::COMMAND);
+    let clipboard_controls = send_evs(&ctx, &mut app, Vec::new());
+    let more_pos = find_text(&clipboard_controls.shapes, "More", true)
+        .unwrap()
+        .1;
+    click(&mut app, more_pos, egui::PointerButton::Primary);
     assert!(has(
         &support::collect(&send_evs(&ctx, &mut app, Vec::new()).shapes),
         "Paste Copy Here"
     ));
+    egui::Popup::close_all(&ctx);
     app.apply_action(UiAction::ExplorerClearClipboard);
 
     // 3. UI Rename, Copy, Move, and Delete actions.
@@ -260,8 +269,13 @@ async fn explorer_clipping_cursor_and_ui_cli_file_ops_work() {
     app.apply_action(UiAction::ExplorerNavigateBreadcrumb(0));
     wait_entry(&ctx, &mut app, a_id, "item-00-renamed.txt");
 
+    app.state.settings.ui_language = UiLanguage::Spanish;
     app.apply_action(UiAction::ExplorerRequestDelete(vec![ren_id]));
-    assert!(has(&texts(&ctx, &mut app), "Delete Item"));
+    let delete_confirmation = texts(&ctx, &mut app);
+    assert!(has(&delete_confirmation, "Eliminar elemento"));
+    assert!(delete_confirmation
+        .iter()
+        .any(|text| text.contains("Mover archivo 'item-00-renamed.txt'")));
     app.apply_action(UiAction::ExplorerConfirmDelete);
     wait_until(&ctx, &mut app, |a| {
         !a.explorer.is_busy(a_id)

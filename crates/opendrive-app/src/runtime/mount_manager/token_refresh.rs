@@ -14,6 +14,7 @@ pub(crate) async fn fetch_fresh_access_token(
     creds: &[CredentialSet],
     secrets: &Arc<dyn SecretStore>,
     token_url_override: Option<&str>,
+    activity: bool,
 ) -> Result<Option<String>, String> {
     let token_url = token_url_override.unwrap_or(TOKEN_URL);
     if let Some(rt_tok) = secrets
@@ -45,7 +46,7 @@ pub(crate) async fn fetch_fresh_access_token(
             }
         }
         return key
-            .fetch_access_token(acct.read_only)
+            .fetch_access_token_with_activity(acct.read_only, activity)
             .await
             .map(Some)
             .map_err(str_err);
@@ -63,20 +64,27 @@ pub(crate) struct AccountTokenRefresher {
 impl TokenRefresher for AccountTokenRefresher {
     fn refresh_token(&self) -> TokenFuture<'_> {
         Box::pin(async move {
-            let (acct, creds) = {
+            let (acct, creds, activity) = {
                 let g = self.ctrl.lock().expect("controller lock");
                 let acct = g
                     .accounts
                     .get_account(self.account_id)
                     .map_err(|_| "account not found".to_string())?
                     .clone();
-                (acct, g.accounts.list_credentials().to_vec())
+                (
+                    acct,
+                    g.accounts.list_credentials().to_vec(),
+                    g.settings
+                        .explorer_activity_accounts
+                        .contains(&self.account_id),
+                )
             };
             let refreshed = fetch_fresh_access_token(
                 &acct,
                 &creds,
                 &self.secrets,
                 self.token_url_override.as_deref(),
+                activity,
             )
             .await?;
             refreshed.ok_or_else(|| {

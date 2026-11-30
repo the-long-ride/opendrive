@@ -1,18 +1,19 @@
 //! Explorer header toolbar: breadcrumbs, search box, List/Grid toggle, refresh, and responsive row layout.
 
 use super::file_ops_modal::ExplorerClipboard;
-use super::file_ops_ui::{render_popup_menu_items, PopupMenuItem};
+use super::scope_nav::render_breadcrumbs;
 use super::selection::ToolbarSelection;
 use super::toolbar_actions::{
-    render_action_controls, render_upload_menu, stable_action_controls_width,
+    render_action_controls, render_upload_menu, stable_action_controls_width, ActionLayout,
 };
 use super::{AccountExplorerSession, ExplorerScope, ExplorerViewMode};
 use crate::design::formatters::StatusTone;
+use crate::design::i18n::tr;
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
-    menu_dropdown_button, paint_icon, pill_button, pill_button_width, status_pill, ButtonVariant,
-    IconKind,
+    paint_icon, pill_button, pill_button_width, status_pill, ButtonVariant, IconKind,
 };
+use crate::design::widgets_badges::STATUS_BADGE_SIZE;
 use crate::desktop::UiAction;
 use eframe::egui::{
     self, Align, Align2, CornerRadius, Frame, Layout, Margin, Sense, Shape, Stroke, StrokeKind,
@@ -20,73 +21,6 @@ use eframe::egui::{
 };
 use eframe::epaint::RectShape;
 use opendrive_core::Account;
-use opendrive_sync::NodeId;
-
-fn crumb_label(s: &str, max_c: usize) -> String {
-    if s.chars().count() <= max_c {
-        s.to_owned()
-    } else {
-        format!("{}\u{2026}", s.chars().take(max_c).collect::<String>())
-    }
-}
-
-fn render_breadcrumbs(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    scope: ExplorerScope,
-    crumbs: &[(NodeId, String)],
-    has_acct: bool,
-    actions: &mut Vec<UiAction>,
-) {
-    ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-    let root_var = if crumbs.len() <= 1 {
-        ButtonVariant::TactilePill
-    } else {
-        ButtonVariant::Default
-    };
-    let resp = menu_dropdown_button(ui, pal, None, scope.label(), root_var, has_acct);
-    if has_acct {
-        egui::Popup::menu(&resp).show(|ui| {
-            let var_for = |s: ExplorerScope| {
-                if s == scope {
-                    ButtonVariant::Toggle { selected: true }
-                } else {
-                    ButtonVariant::Default
-                }
-            };
-            let items = [
-                PopupMenuItem::new(
-                    IconKind::Folder,
-                    "My Drive",
-                    var_for(ExplorerScope::MyDrive),
-                    true,
-                    UiAction::ExplorerSwitchScope(ExplorerScope::MyDrive),
-                ),
-                PopupMenuItem::new(
-                    IconKind::Cloud,
-                    "Shared with me",
-                    var_for(ExplorerScope::SharedWithMe),
-                    true,
-                    UiAction::ExplorerSwitchScope(ExplorerScope::SharedWithMe),
-                ),
-            ];
-            render_popup_menu_items(ui, pal, &items, actions);
-        });
-    }
-    let last = crumbs.len().saturating_sub(1);
-    for (idx, (_, label)) in crumbs.iter().enumerate().skip(1) {
-        let (cr, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
-        paint_icon(ui.painter(), cr, IconKind::ChevronRight, pal.text_muted);
-        let v = if idx == last {
-            ButtonVariant::TactilePill
-        } else {
-            ButtonVariant::Default
-        };
-        if pill_button(ui, pal, None, &crumb_label(label, 24), v, true, true) {
-            actions.push(UiAction::ExplorerNavigateBreadcrumb(idx));
-        }
-    }
-}
 
 fn render_search_box(ui: &mut egui::Ui, pal: &ThemePalette, query: &mut String) -> bool {
     let slot = ui.painter().add(Shape::Noop);
@@ -102,7 +36,7 @@ fn render_search_box(ui: &mut egui::Ui, pal: &ThemePalette, query: &mut String) 
     let ed = TextEdit::singleline(query)
         .frame(Frame::NONE)
         .align(Align2::LEFT_CENTER)
-        .hint_text("Search folder...")
+        .hint_text(tr(&child, "Search folder..."))
         .margin(Margin::symmetric(2, 2));
     let out = child.add_sized([child.available_width().max(40.0), 20.0], ed);
     if box_resp.clicked() {
@@ -134,25 +68,18 @@ enum TopRightCtrl {
     Refresh,
 }
 
-fn top_right_controls_width(
-    ui: &egui::Ui,
-    pal: &ThemePalette,
-    has_session: bool,
-    is_busy: bool,
-) -> f32 {
+fn top_right_controls_width(ui: &egui::Ui, pal: &ThemePalette, has_session: bool) -> f32 {
     use IconKind as I;
     let pw = |ic, lbl: &str, chev| pill_button_width(ui, pal, Some(ic), lbl, true, chev);
-    let mut count = 4usize;
+    // Reserve space for the busy badge so blinking on or off cannot move the toolbar.
+    let mut count = 5usize;
     let mut w = pw(I::List, "", false)
         + pw(I::Grid, "", false)
-        + pw(I::CloudUpload, "Upload", true)
-        + pw(I::Refresh, "", false);
+        + pw(I::CloudUpload, tr(ui, "Upload"), true)
+        + pw(I::Refresh, "", false)
+        + STATUS_BADGE_SIZE.x;
     if has_session {
         w += 188.0;
-        count += 1;
-    }
-    if is_busy {
-        w += 28.0;
         count += 1;
     }
     w + (count.saturating_sub(1) as f32 * 8.0)
@@ -183,6 +110,9 @@ fn render_top_right_controls(
     for ctrl in order {
         match ctrl {
             C::Busy if is_busy => status_pill(ui, pal, "Syncing...", StatusTone::Standby),
+            C::Busy => {
+                ui.allocate_space(STATUS_BADGE_SIZE);
+            }
             C::Search => {
                 if let Some(s) = session.as_deref_mut() {
                     if render_search_box(ui, pal, &mut s.search_query) {
@@ -205,13 +135,13 @@ fn render_top_right_controls(
     }
 }
 
-pub fn render_explorer_toolbar(
+pub(super) fn render_explorer_toolbar(
     ui: &mut egui::Ui,
     pal: &ThemePalette,
     active_acct: Option<&Account>,
     session: Option<&mut AccountExplorerSession>,
     clipboard: Option<&ExplorerClipboard>,
-    (view_mode, is_busy): (ExplorerViewMode, bool),
+    (view_mode, is_busy, controls): (ExplorerViewMode, bool, super::navigation::Controls),
     actions: &mut Vec<UiAction>,
 ) {
     let has_acct = active_acct.is_some();
@@ -224,21 +154,30 @@ pub fn render_explorer_toolbar(
     let at_swm_root = scope == ExplorerScope::SharedWithMe && crumbs.len() <= 1;
     let up_ok = active_acct.is_some_and(|a| !a.read_only) && !at_swm_root;
     let tsel = ToolbarSelection::from_session(session.as_deref());
+    let selection_capacity = session.as_ref().map_or(0, |session| session.entries.len());
 
     ui.scope(|ui| {
         ui.spacing_mut().interact_size.y = 28.0;
-        ui.horizontal_wrapped(|ui| {
-            ui.set_min_height(28.0);
+        super::scope_nav::navigation_row(ui, pal, controls, actions, |ui, actions| {
             render_breadcrumbs(ui, pal, scope, &crumbs, has_acct, actions);
         });
         ui.add_space(8.0);
 
-        let search_w = top_right_controls_width(ui, pal, session.is_some(), is_busy);
-        let actions_w = stable_action_controls_width(ui, pal, active_acct, &tsel, clipboard);
+        let search_w = top_right_controls_width(ui, pal, session.is_some());
+        let actions_w =
+            stable_action_controls_width(ui, pal, active_acct, selection_capacity, clipboard);
         if ui.available_width() >= actions_w + search_w + 16.0 {
             ui.horizontal(|ui| {
                 ui.set_min_height(28.0);
-                render_action_controls(ui, pal, active_acct, &tsel, clipboard, actions);
+                render_action_controls(
+                    ui,
+                    pal,
+                    active_acct,
+                    &tsel,
+                    clipboard,
+                    ActionLayout::Inline,
+                    actions,
+                );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     render_top_right_controls(
                         ui,
@@ -270,8 +209,14 @@ pub fn render_explorer_toolbar(
                 ui.horizontal_wrapped(|ui| draw_top(ui, session, actions));
             }
             ui.add_space(8.0);
-            ui.horizontal_wrapped(|ui| {
-                render_action_controls(ui, pal, active_acct, &tsel, clipboard, actions);
+            let layout = if ui.available_width() < actions_w {
+                ActionLayout::More
+            } else {
+                ActionLayout::Inline
+            };
+            ui.horizontal(|ui| {
+                ui.set_min_height(28.0);
+                render_action_controls(ui, pal, active_acct, &tsel, clipboard, layout, actions);
             });
         }
     });

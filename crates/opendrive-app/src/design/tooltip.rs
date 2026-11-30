@@ -110,7 +110,7 @@ pub fn attach_smart_tooltip(resp: &Response, ui: &egui::Ui, pal: &ThemePalette, 
     } else {
         resp.rect
     };
-    show_smart_tooltip(ui.ctx(), pal, anchor, text);
+    show_smart_tooltip(ui.ctx(), pal, anchor, crate::design::i18n::tr(ui, text));
 }
 
 fn known_button_description(
@@ -125,7 +125,7 @@ fn known_button_description(
             Some(IconKind::Minimize) => Some("Minimize window to taskbar"),
             Some(IconKind::Maximize) => Some("Maximize window"),
             Some(IconKind::Restore) => Some("Restore window size"),
-            Some(IconKind::Refresh) => Some("Refresh folder contents from Google Drive"),
+            Some(IconKind::Refresh) => Some("Refresh folder contents from Google Drive (F5)"),
             Some(IconKind::Pause) => Some("Pause syncing across all accounts"),
             Some(IconKind::Play) => Some("Resume syncing across all accounts"),
             Some(IconKind::Settings) => Some(OPEN_SETTINGS_TIP),

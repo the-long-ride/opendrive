@@ -1,5 +1,6 @@
 //! Centered Rename and Delete confirmation modals for Cloud Explorer items.
 
+use super::confirm_delete_ui::render_delete_card;
 use super::selection::filter_mutable_ids;
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
@@ -79,7 +80,9 @@ pub(crate) fn handle_explorer_file_op_action(app: &mut ControlCenterApp, action:
                 }
             }
         }
-        UiAction::ExplorerDismissModal => app.explorer.modal = None,
+        UiAction::ExplorerDismissModal if !app.collaboration_inviting() => {
+            app.explorer.modal = None
+        }
         UiAction::ExplorerSetClipboard { node_ids, cut } => {
             if let Some((aid, ids, first)) = mutable_selection(app, &node_ids) {
                 let lbl = if ids.len() == 1 {
@@ -128,6 +131,9 @@ pub struct ExplorerClipboard {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExplorerModal {
+    Collaboration(Box<super::collaboration::CollaborationDialog>),
+    Favorite(super::favorites::FavoriteEditor),
+    TrashDelete(super::trash::TrashDeletion),
     Rename {
         account_id: Uuid,
         node_id: NodeId,
@@ -176,6 +182,15 @@ pub(crate) fn render_explorer_modal(
             ui.set_min_width(modal_w);
             ui.set_max_width(modal_w);
             match modal {
+                ExplorerModal::Favorite(editor) => {
+                    super::favorites_ui::render_editor(ui, pal, editor, actions);
+                }
+                ExplorerModal::TrashDelete(item) => {
+                    super::trash_ui::render_trash_confirmation(ui, pal, item, actions);
+                }
+                ExplorerModal::Collaboration(dialog) => {
+                    super::collaboration_ui::render_collaboration(ui, pal, dialog, actions);
+                }
                 ExplorerModal::Rename {
                     draft,
                     focus_requested,
@@ -237,7 +252,7 @@ fn render_rename_card(
     );
 }
 
-fn modal_cancel_btn(ui: &mut egui::Ui, pal: &ThemePalette, actions: &mut Vec<UiAction>) {
+pub(super) fn modal_cancel_btn(ui: &mut egui::Ui, pal: &ThemePalette, actions: &mut Vec<UiAction>) {
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         if pill_button(
             ui,
@@ -251,50 +266,4 @@ fn modal_cancel_btn(ui: &mut egui::Ui, pal: &ThemePalette, actions: &mut Vec<UiA
             actions.push(UiAction::ExplorerDismissModal);
         }
     });
-}
-
-fn render_delete_card(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    name: &str,
-    is_folder: bool,
-    count: usize,
-    actions: &mut Vec<UiAction>,
-) {
-    let title = if count > 1 {
-        "Delete Items"
-    } else {
-        "Delete Item"
-    };
-    let msg = if count > 1 {
-        format!("Move {count} selected items to Google Drive Trash and delete any local replicas or cached copies?")
-    } else {
-        let kind = if is_folder { "folder" } else { "file" };
-        format!("Move {kind} '{name}' to Google Drive Trash and delete any local replica or cached copy?")
-    };
-    bento_card(
-        ui,
-        pal,
-        BentoLayerAccent::Dual,
-        title,
-        Some(&msg),
-        None,
-        |ui| {
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                if pill_button(
-                    ui,
-                    pal,
-                    Some(IconKind::Trash),
-                    "Delete",
-                    ButtonVariant::Danger,
-                    true,
-                    true,
-                ) {
-                    actions.push(UiAction::ExplorerConfirmDelete);
-                }
-                modal_cancel_btn(ui, pal, actions);
-            });
-        },
-    );
 }

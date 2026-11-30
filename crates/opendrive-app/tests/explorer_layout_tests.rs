@@ -13,6 +13,7 @@ use opendrive_fake_drive::FakeDriveServer;
 use opendrive_store::Store;
 use opendrive_sync::SyncEngine;
 use std::sync::Arc;
+use support::inspector::leftmost_text;
 use support::{add_acct, seed_drive, texts, wait_entry};
 use uuid::Uuid;
 
@@ -153,22 +154,23 @@ async fn explorer_toolbar_rows_align_and_cli_fallbacks_work() {
     wait_entry(&ctx, &mut app, a_id, "demo.mp4");
 
     let toolbar_rows = |shapes| group_rows(collect_band_rects(shapes, 190.0));
-    let wide_shapes = render_shapes_at(&ctx, &mut app, 1600.0);
-    let y_wide_0 = find_last_text_center(&wide_shapes, "demo.mp4").unwrap().y;
+    let wide_shapes = render_shapes_at(&ctx, &mut app, 1680.0);
+    let y_wide_0 = leftmost_text(&wide_shapes, "demo.mp4").unwrap().y;
     let wide_t = support::collect(&wide_shapes);
     assert!(!support::has_sub(&wide_t, "selected"));
     let mut wide = toolbar_rows(&wide_shapes);
-    assert_eq!((wide.len(), wide[0].len(), wide[1].len()), (2, 1, 9));
+    assert_eq!((wide.len(), wide[0].len(), wide[1].len()), (2, 4, 10));
     assert!(wide[1][0].top() - wide[0][0].bottom() >= 8.0);
     for row in &mut wide {
         assert_row_aligned(row);
     }
+    assert!(wide[0][3].right() > 1630.0, "right-aligned navigation");
     let up_pt = find_last_text_center(&wide_shapes, "Upload").unwrap();
-    assert!(wide[1][7].contains(up_pt) && wide[1][7].right() < wide[1][8].left());
+    assert!(wide[1][8].contains(up_pt) && wide[1][8].right() < wide[1][9].left());
     let demo_id = support::eid(&app, a_id, "demo.mp4");
     app.apply_action(UiAction::ExplorerSelectEntry(Some(demo_id)));
-    let sel_shapes = render_shapes_at(&ctx, &mut app, 1600.0);
-    let y_wide_1 = find_last_text_center(&sel_shapes, "demo.mp4").unwrap().y;
+    let sel_shapes = render_shapes_at(&ctx, &mut app, 1680.0);
+    let y_wide_1 = leftmost_text(&sel_shapes, "demo.mp4").unwrap().y;
     assert!((y_wide_0 - y_wide_1).abs() < 0.5);
     let sel_t = support::collect(&sel_shapes);
     assert!(["1 selected", "Open", "Copy Stream URL"]
@@ -186,15 +188,15 @@ async fn explorer_toolbar_rows_align_and_cli_fallbacks_work() {
         }
     };
     let sync_pt = find_last_text_center(&sel_shapes, "Sync").unwrap();
-    click_w(&mut app, 1600.0, sync_pt, egui::PointerButton::Primary);
-    let sync_menu = support::collect(&render_shapes_at(&ctx, &mut app, 1600.0));
+    click_w(&mut app, 1680.0, sync_pt, egui::PointerButton::Primary);
+    let sync_menu = support::collect(&render_shapes_at(&ctx, &mut app, 1680.0));
     assert!(support::has(&sync_menu, "Sync Down") && support::has(&sync_menu, "Sync Up"));
     app.apply_action(UiAction::ExplorerSelectEntry(None));
     let sh0 = render_shapes_at(&ctx, &mut app, 1280.0);
-    let y0 = find_last_text_center(&sh0, "demo.mp4").unwrap().y;
+    let y0 = leftmost_text(&sh0, "demo.mp4").unwrap().y;
     app.apply_action(UiAction::ExplorerSelectEntry(Some(demo_id)));
     let sh1 = render_shapes_at(&ctx, &mut app, 1280.0);
-    assert!((y0 - find_last_text_center(&sh1, "demo.mp4").unwrap().y).abs() < 0.5);
+    assert!((y0 - leftmost_text(&sh1, "demo.mp4").unwrap().y).abs() < 0.5);
     app.apply_action(UiAction::ExplorerSelectEntry(None));
 
     let _ = run_at(&ctx, &mut app, 960.0, vec![Event::PointerMoved(Pos2::ZERO)]);
@@ -210,7 +212,7 @@ async fn explorer_toolbar_rows_align_and_cli_fallbacks_work() {
 
     let mut def_rows = toolbar_rows(&def_shapes);
     let def_lens: Vec<_> = def_rows.iter().map(Vec::len).collect();
-    assert_eq!(def_lens, [1, 5, 4]);
+    assert_eq!(def_lens, [4, 5, 3]);
     for w in def_rows.windows(2) {
         assert!(w[1][0].top() - w[0][0].bottom() >= 6.0);
     }
@@ -246,7 +248,7 @@ async fn explorer_toolbar_rows_align_and_cli_fallbacks_work() {
 
     // Context-menu items span uniform full menu panel width.
     let base = render_shapes_at(&ctx, &mut app, 960.0);
-    let demo_pos = find_last_text_center(&base, "demo.mp4").expect("demo.mp4 row");
+    let demo_pos = leftmost_text(&base, "demo.mp4").expect("demo.mp4 row");
     click_w(&mut app, 960.0, demo_pos, egui::PointerButton::Secondary);
     let menu_shapes = render_shapes_at(&ctx, &mut app, 960.0);
     let items = [

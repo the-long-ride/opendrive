@@ -3,6 +3,7 @@
 use crate::retry::with_backoff;
 use crate::token::{execute_authed_request, TokenRefresher, TokenStore};
 use crate::types::{About, DriveError, FileJson, FileList, Result, SharedDrive, SharedDriveList};
+use crate::TransferMeter;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use std::sync::Arc;
@@ -19,6 +20,8 @@ pub struct DriveClient {
     pub(crate) http: reqwest::Client,
     pub(crate) api_base: String,
     pub(crate) upload_base: String,
+    pub(crate) activity_endpoint: Option<String>,
+    pub(crate) transfer_meter: Option<Arc<TransferMeter>>,
 }
 
 impl DriveClient {
@@ -36,7 +39,14 @@ impl DriveClient {
             http: reqwest::Client::new(),
             api_base: api_base.into().trim_end_matches('/').to_string(),
             upload_base: upload_base.into().trim_end_matches('/').to_string(),
+            activity_endpoint: None,
+            transfer_meter: None,
         }
+    }
+
+    pub fn with_transfer_meter(mut self, meter: Arc<TransferMeter>) -> Self {
+        self.transfer_meter = Some(meter);
+        self
     }
 
     pub fn with_token_refresher(mut self, refresher: Arc<dyn TokenRefresher>) -> Self {
@@ -75,8 +85,15 @@ impl DriveClient {
         &self,
         build: impl Fn(&str) -> reqwest::RequestBuilder,
     ) -> Result<reqwest::Response> {
-        let resp = execute_authed_request(&self.token, build).await?;
+        let resp = self.send_authed_response(build).await?;
         self.check(resp).await
+    }
+
+    pub(crate) async fn send_authed_response(
+        &self,
+        build: impl Fn(&str) -> reqwest::RequestBuilder,
+    ) -> Result<reqwest::Response> {
+        execute_authed_request(&self.token, build).await
     }
 
     pub(crate) async fn send_authed_json<T: DeserializeOwned>(

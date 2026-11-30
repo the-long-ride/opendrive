@@ -50,6 +50,12 @@ or the exact port shown when running `authorize` (if your project type requires 
 4. Paste the raw JSON or type / drag-and-drop the `.json` file path into **Service Account JSON Path or Raw JSON**, optionally set Nickname / Mount Folder / Read-Only, and click **Connect Service Account**.
 5. OpenDrive parses the PKCS#8 RSA key (`ServiceAccountKey`), signs an RS256 JWT locally without browser login, exchanges it for a bearer token, verifies Drive access, and stores the service account JSON in the OS keyring (`SecretStore`).
 
+## Optional Explorer activity feed
+
+Enable the **Drive Activity API** in the Google Cloud project that holds your OpenDrive credentials. For browser sign-in, add `https://www.googleapis.com/auth/drive.activity.readonly` on the OAuth consent screen. Select a Drive item in Explorer and choose **Authorize Drive Activity** in the Details panel. Use the same Google account that is connected in OpenDrive.
+
+With a service account, enable the API in its Google Cloud project and choose **Authorize Drive Activity** in the same panel. OpenDrive requests the additional scope using the existing service account credentials.
+
 ## CLI test
 
 ```bash

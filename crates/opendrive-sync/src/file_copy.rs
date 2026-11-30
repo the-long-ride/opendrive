@@ -3,7 +3,7 @@
 use crate::engine::{sync_err, SyncEngine};
 use crate::file_ops::{assert_mutable_node, assert_writable_folder};
 use crate::path_time::sanitize_name;
-use crate::replica_clear::pick_upload_source;
+use crate::replica_paths::pick_upload_source;
 use crate::replica_upload::node_from_drive_file;
 use crate::{is_reparse_point, NodeId, Result, SyncError};
 use opendrive_drive::DriveClient;
@@ -148,7 +148,7 @@ impl SyncEngine {
                 .await
                 .map_err(sync_err)?
         };
-        let new_id = self.store.lock().next_id().map_err(sync_err)?;
+        let new_id = self.store.lock().reserve_node_id().map_err(sync_err)?;
         let mut node = node_from_drive_file(
             new_id,
             account_id,

@@ -4,13 +4,14 @@ use crate::limiter::BandwidthLimiter;
 use crate::staging::StagingDir;
 use crate::stream_cache::StreamCache;
 use crate::{EngineEvent, Kind, NodeAttr, NodeId, Result, SyncError};
-use opendrive_drive::DriveClient;
+use opendrive_drive::{DriveClient, TransferMeter, TransferRates};
 use opendrive_store::{Node, NodeState, Store};
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
+use std::sync::Weak;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
@@ -22,9 +23,12 @@ pub struct SyncEngine {
     pub(crate) root_drive_ids: Mutex<HashMap<Uuid, String>>,
     pub(crate) events: Mutex<Option<mpsc::Sender<EngineEvent>>>,
     pub(crate) staging: Mutex<Option<StagingDir>>,
+    pub(crate) upload_worker: tokio::sync::Mutex<()>,
+    node_writes: Mutex<HashMap<NodeId, Weak<tokio::sync::Mutex<()>>>>,
     pub(crate) stream_cache: Arc<StreamCache>,
     pub(crate) limiter: Arc<BandwidthLimiter>,
     pub(crate) transfers: Arc<AtomicU64>,
+    transfer_meter: Arc<TransferMeter>,
     pub(crate) errors: Arc<AtomicU64>,
 }
 
@@ -36,9 +40,12 @@ impl SyncEngine {
             root_drive_ids: Mutex::new(HashMap::new()),
             events: Mutex::new(None),
             staging: Mutex::new(None),
+            upload_worker: tokio::sync::Mutex::new(()),
+            node_writes: Mutex::new(HashMap::new()),
             stream_cache: Arc::new(StreamCache::new()),
             limiter: Arc::new(BandwidthLimiter::new(None)),
             transfers: Arc::new(AtomicU64::new(0)),
+            transfer_meter: Arc::new(TransferMeter::default()),
             errors: Arc::new(AtomicU64::new(0)),
         }
     }
@@ -49,12 +56,30 @@ impl SyncEngine {
         Ok(self)
     }
 
+    pub(crate) fn node_write_lock(&self, node: NodeId) -> Arc<tokio::sync::Mutex<()>> {
+        let mut locks = self.node_writes.lock();
+        if let Some(lock) = locks.get(&node).and_then(Weak::upgrade) {
+            return lock;
+        }
+        locks.retain(|_, weak| weak.strong_count() > 0);
+        let lock = Arc::new(tokio::sync::Mutex::new(()));
+        locks.insert(node, Arc::downgrade(&lock));
+        lock
+    }
+
     pub fn set_bandwidth_limit(&self, bytes_per_sec: Option<u64>) {
         self.limiter.set_limit(bytes_per_sec);
     }
 
     pub fn set_drive_client(&self, account_id: Uuid, client: DriveClient) {
-        self.clients.lock().insert(account_id, client);
+        self.clients.lock().insert(
+            account_id,
+            client.with_transfer_meter(Arc::clone(&self.transfer_meter)),
+        );
+    }
+
+    pub fn transfer_rates(&self) -> TransferRates {
+        self.transfer_meter.rates()
     }
 
     pub fn store(&self) -> &Arc<Mutex<Store>> {
@@ -79,7 +104,7 @@ impl SyncEngine {
             return Ok(existing.id as NodeId);
         }
         let id = store
-            .next_id()
+            .reserve_node_id()
             .map_err(|e| SyncError::Other(e.to_string()))?;
         store
             .upsert_node(&Node {

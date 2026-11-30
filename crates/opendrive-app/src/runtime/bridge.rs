@@ -21,9 +21,14 @@ pub struct Bridge {
     pub(crate) engine: Arc<SyncEngine>,
     pub(crate) config_dir: Option<PathBuf>,
     pub(crate) data_dir: Option<PathBuf>,
+    pub(crate) data_lock: Option<Arc<std::fs::File>>,
     pub(crate) secrets: Arc<dyn SecretStore>,
     pub(crate) mounts: Arc<MountManager>,
     pub(crate) media_server: Arc<Mutex<Option<MediaStreamServer>>>,
+    pub(crate) file_mutation_locks: Arc<super::explorer_collaboration::DriveMutationLocks>,
+    pub(crate) settings_update_lock: Arc<Mutex<()>>,
+    #[cfg(windows)]
+    pub(crate) manage_windows_startup: bool,
     cmd_tx: mpsc::UnboundedSender<AppCommand>,
 }
 
@@ -42,9 +47,14 @@ impl Bridge {
                 engine,
                 config_dir,
                 data_dir: None,
+                data_lock: None,
                 secrets,
                 mounts: Arc::new(MountManager::new_null()),
                 media_server: Arc::new(Mutex::new(None)),
+                file_mutation_locks: Arc::default(),
+                settings_update_lock: Arc::default(),
+                #[cfg(windows)]
+                manage_windows_startup: false,
                 cmd_tx,
             },
             cmd_rx,
@@ -278,7 +288,7 @@ impl Bridge {
             },
             |s| {
                 self.engine.set_bandwidth_limit(s.bandwidth_limit);
-                opendrive_platform::set_autostart(s.autostart).map_err(str_err)
+                Ok(())
             },
         )
     }

@@ -1,9 +1,11 @@
 //! SQLite metadata + content cache index + upload queue.
 
 mod cache;
+mod favorites;
 mod queue_store;
 mod types;
 
+pub use favorites::{Favorite, FavoriteId};
 pub use types::{now_ms, Node, NodeState, Result, StoreError, UploadRow, SCHEMA_SQL};
 
 use rusqlite::{params, Connection, OptionalExtension};
@@ -47,8 +49,21 @@ impl Store {
         Ok(n)
     }
 
+    pub fn reserve_node_id(&self) -> Result<i64> {
+        self.conn
+            .query_row(
+                "INSERT INTO node_sequence (singleton, value)
+             VALUES (1, (SELECT COALESCE(MAX(id),0)+1 FROM nodes))
+             ON CONFLICT(singleton) DO UPDATE SET value=MAX(value+1,excluded.value)
+             RETURNING value",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(Into::into)
+    }
+
     pub fn upsert_node(&self, n: &Node) -> Result<i64> {
-        self.conn.execute(
+        let changed = self.conn.execute(
             "INSERT INTO nodes (id, account_id, drive_id, parent_id, name, display_name, kind, mime, size, md5, modified_ms, head_revision, trashed, shared_drive_id, state, pinned, last_access_ms)
              VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)
              ON CONFLICT(id) DO UPDATE SET
@@ -56,7 +71,8 @@ impl Store {
                display_name=excluded.display_name, kind=excluded.kind, mime=excluded.mime,
                size=excluded.size, md5=excluded.md5, modified_ms=excluded.modified_ms,
                head_revision=excluded.head_revision, trashed=excluded.trashed,
-               state=excluded.state, pinned=excluded.pinned, last_access_ms=excluded.last_access_ms",
+               state=excluded.state, pinned=excluded.pinned, last_access_ms=excluded.last_access_ms
+             WHERE nodes.account_id=excluded.account_id",
             params![
                 n.id,
                 n.account_id.to_string(),
@@ -77,6 +93,11 @@ impl Store {
                 n.last_access_ms,
             ],
         )?;
+        if changed == 0 {
+            return Err(StoreError::Db(
+                "node already belongs to a different account".into(),
+            ));
+        }
         Ok(n.id)
     }
 

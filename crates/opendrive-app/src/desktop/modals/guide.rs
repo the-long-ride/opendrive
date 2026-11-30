@@ -1,9 +1,10 @@
 //! Step-by-step collapsible Google Cloud Console setup guide modal with visual flow diagrams.
 
 use super::guide_content::{
-    Seg, StepItem, OAUTH_STEPS, SERVICE_ACCOUNT_STEPS, TROUBLESHOOTING_TIPS,
+    GuideBullet, StepItem, OAUTH_STEPS, SERVICE_ACCOUNT_STEPS, TROUBLESHOOTING_TIPS,
 };
 use super::guide_visuals::{render_oauth_flow_diagram, render_service_account_flow_diagram};
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     bento_card, paint_icon, pill_button, BentoLayerAccent, ButtonVariant, IconKind,
@@ -12,9 +13,10 @@ use crate::desktop::UiAction;
 use eframe::egui::scroll_area::ScrollBarVisibility;
 use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, CursorIcon, FontId, Frame, Id, Layout, Margin, Pos2, Rect,
-    RichText, ScrollArea, Sense, Stroke, Vec2,
+    self, Color32, CornerRadius, CursorIcon, FontId, Frame, Id, Margin, Pos2, Rect, RichText,
+    ScrollArea, Sense, Stroke, Vec2,
 };
+use opendrive_core::UiLanguage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GuideUiState {
@@ -33,7 +35,11 @@ impl Default for GuideUiState {
     }
 }
 
-fn build_rich_line(pal: &ThemePalette, prefix: &str, segs: &[Seg]) -> LayoutJob {
+fn build_rich_line(
+    pal: &ThemePalette,
+    locale: UiLanguage,
+    (template, labels): GuideBullet,
+) -> LayoutJob {
     let mut job = LayoutJob::default();
     let normal = TextFormat {
         font_id: FontId::proportional(12.0),
@@ -46,17 +52,25 @@ fn build_rich_line(pal: &ThemePalette, prefix: &str, segs: &[Seg]) -> LayoutJob 
         background: pal.accent_blue_tint,
         ..Default::default()
     };
-    job.append(prefix, 0.0, normal.clone());
-    for &(text, highlight) in segs {
-        job.append(
-            text,
-            0.0,
-            if highlight {
-                hi.clone()
-            } else {
-                normal.clone()
-            },
-        );
+    job.append("   • ", 0.0, normal.clone());
+    for segment in translate(locale, template).split_inclusive('}') {
+        let highlight = segment
+            .strip_suffix('}')
+            .and_then(|text| text.rsplit_once('{'))
+            .and_then(|(before, index)| Some((before, *labels.get(index.parse::<usize>().ok()?)?)));
+        if let Some((before, label)) = highlight {
+            let label = match label {
+                "Sign in with Google"
+                | "Copy Link"
+                | "Service Account JSON (No Login)"
+                | "Connect Service Account" => translate(locale, label),
+                _ => label,
+            };
+            job.append(before, 0.0, normal.clone());
+            job.append(label, 0.0, hi.clone());
+        } else {
+            job.append(segment, 0.0, normal.clone());
+        }
     }
     job
 }
@@ -69,6 +83,7 @@ fn render_collapsible_guide_section(
     steps: &[StepItem],
     render_diagram: Option<fn(&mut egui::Ui, &ThemePalette)>,
 ) {
+    let locale = language(ui.ctx());
     Frame::new()
         .fill(pal.card_alt)
         .stroke(Stroke::new(1.5, pal.card_border))
@@ -125,14 +140,14 @@ fn render_collapsible_guide_section(
                             .color(pal.accent_blue),
                     );
                     ui.label(
-                        RichText::new(*heading)
+                        RichText::new(translate(locale, heading))
                             .size(12.5)
                             .strong()
                             .color(pal.text_primary),
                     );
                 });
-                for bullet in *bullets {
-                    ui.add(egui::Label::new(build_rich_line(pal, "   • ", bullet)).wrap());
+                for &bullet in *bullets {
+                    ui.add(egui::Label::new(build_rich_line(pal, locale, bullet)).wrap());
                 }
                 ui.add_space(6.0);
             }
@@ -146,6 +161,7 @@ pub fn render_cloud_guide_modal(
     guide_state: &mut GuideUiState,
     actions: &mut Vec<UiAction>,
 ) {
+    let t = |key| translate(language(ctx), key);
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         actions.push(UiAction::ToggleGuide(Some(false)));
         return;
@@ -179,8 +195,8 @@ pub fn render_cloud_guide_modal(
                 ui,
                 pal,
                 BentoLayerAccent::Dual,
-                "Google Cloud Console Setup Guide",
-                Some("Click any section to expand or collapse. Highlighted badges mark Google Cloud Console UI labels."),
+                t("Google Cloud Console Setup Guide"),
+                Some(t("Click any section to expand or collapse. Highlighted badges mark Google Cloud Console UI labels.")),
                 None,
                 |ui| {
                     ScrollArea::vertical()
@@ -193,8 +209,8 @@ pub fn render_cloud_guide_modal(
                                 pal,
                                 (
                                     "opt_a",
-                                    "Option A — Browser Sign-In (OAuth 2.0 Desktop App)",
-                                    "Recommended for personal & Google Workspace Drive",
+                                    t("Option A — Browser Sign-In (OAuth 2.0 Desktop App)"),
+                                    t("Recommended for personal & Google Workspace Drive"),
                                 ),
                                 &mut guide_state.option_a_open,
                                 OAUTH_STEPS,
@@ -206,8 +222,8 @@ pub fn render_cloud_guide_modal(
                                 pal,
                                 (
                                     "opt_b",
-                                    "Option B — Service Account JSON (No-Login Mode)",
-                                    "Shared Drives & headless automation",
+                                    t("Option B — Service Account JSON (No-Login Mode)"),
+                                    t("Shared Drives & headless automation"),
                                 ),
                                 &mut guide_state.option_b_open,
                                 SERVICE_ACCOUNT_STEPS,
@@ -217,24 +233,68 @@ pub fn render_cloud_guide_modal(
                             render_collapsible_guide_section(
                                 ui,
                                 pal,
-                                ("tips", "Quick Troubleshooting", ""),
+                                ("tips", t("Quick Troubleshooting"), ""),
                                 &mut guide_state.tips_open,
                                 TROUBLESHOOTING_TIPS,
                                 None,
                             );
                         });
                     ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        if pill_button(ui, pal, Some(IconKind::External), "Open Google Cloud Console", ButtonVariant::Primary, true, true) {
+                    ui.horizontal_wrapped(|ui| {
+                        if pill_button(ui, pal, Some(IconKind::External), t("Open Google Cloud Console"), ButtonVariant::Primary, true, true) {
                             actions.push(UiAction::OpenCloudConsole);
                         }
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if pill_button(ui, pal, Some(IconKind::Close), "Close", ButtonVariant::Default, true, true) {
-                                actions.push(UiAction::ToggleGuide(Some(false)));
-                            }
-                        });
+                        if pill_button(ui, pal, Some(IconKind::Copy), t("Copy Console Link"), ButtonVariant::Default, true, true) {
+                            actions.push(UiAction::CopyCloudConsoleLink);
+                        }
+                        if pill_button(ui, pal, Some(IconKind::Close), t("Close"), ButtonVariant::Default, true, true) {
+                            actions.push(UiAction::ToggleGuide(Some(false)));
+                        }
                     });
                 },
             );
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::design::theme::{palette, ThemeMode};
+    #[test]
+    fn localized_guide_keeps_program_literals_and_uses_local_app_labels() {
+        use UiLanguage::{Chinese, Japanese, Korean, Russian, Spanish, Vietnamese};
+        let pal = palette(ThemeMode::DarkStudio);
+        for locale in [Vietnamese, Spanish, Chinese, Japanese, Korean, Russian] {
+            for (heading, bullets) in [OAUTH_STEPS, SERVICE_ACCOUNT_STEPS, TROUBLESHOOTING_TIPS]
+                .into_iter()
+                .flatten()
+            {
+                if *heading != "redirect_uri_mismatch" {
+                    assert_ne!(translate(locale, heading), *heading);
+                }
+                for &(template, labels) in *bullets {
+                    assert_ne!(translate(locale, template), template);
+                    let line = build_rich_line(&pal, locale, (template, labels));
+                    assert!(!line.text.contains('{'), "{}", line.text);
+                    let highlights: Vec<_> = line
+                        .sections
+                        .iter()
+                        .filter(|part| part.format.background == pal.accent_blue_tint)
+                        .map(|part| &line.text[part.byte_range.start.0..part.byte_range.end.0])
+                        .collect();
+                    assert_eq!(highlights.len(), labels.len());
+                    for &label in labels {
+                        assert!(
+                            highlights.contains(&translate(locale, label))
+                                || highlights.contains(&label)
+                        );
+                    }
+                }
+            }
+        }
+        let line = build_rich_line(&pal, Japanese, OAUTH_STEPS[5].1[1]);
+        assert!(line
+            .text
+            .contains(translate(Japanese, "Sign in with Google")));
+    }
 }

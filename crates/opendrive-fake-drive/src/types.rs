@@ -23,6 +23,7 @@ impl FakeFile {
             "size": self.size.to_string(),
             "parents": self.parents,
             "trashed": self.trashed,
+            "explicitlyTrashed": self.trashed,
             "headRevisionId": self.head_revision_id.as_deref().unwrap_or("rev-1"),
         })
     }
@@ -81,12 +82,21 @@ pub struct FakeExtras {
     pub root_real_id: Option<String>,
     pub shortcuts: HashMap<String, (String, String)>,
     pub assets: HashMap<String, Vec<u8>>,
+    pub permission_results: HashMap<String, bool>,
+    pub permissions: Vec<(String, String, String)>,
+    pub activity: HashMap<String, Vec<Value>>,
+    pub activity_delays: HashMap<String, std::time::Duration>,
+    pub trash_capabilities: HashMap<String, (bool, bool)>,
+    pub file_shared_drives: HashMap<String, String>,
 }
 
 pub fn file_to_json(f: &FakeFile, extras: &FakeExtras) -> Value {
     let mut obj = f.to_json();
     let is_swm = extras.shared_with_me.contains(&f.id);
     if let Some(map) = obj.as_object_mut() {
+        if let Some(drive) = extras.file_shared_drives.get(&f.id) {
+            map.insert("driveId".into(), Value::String(drive.clone()));
+        }
         if is_swm {
             map.insert(
                 "sharedWithMeTime".into(),

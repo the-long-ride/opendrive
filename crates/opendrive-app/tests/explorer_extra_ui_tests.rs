@@ -108,7 +108,16 @@ async fn explorer_extra_toolbar_drop_narrow_and_media_states() {
 
     let video_id = eid(&app, a_id, "demo.mp4");
     app.apply_action(UiAction::ExplorerSelectEntry(Some(video_id)));
+    let controls = send_frame(&ctx, &mut app, Vec::new()).shapes;
+    click_at(
+        &ctx,
+        &mut app,
+        text_pos(&controls, "More"),
+        PointerButton::Primary,
+        Modifiers::NONE,
+    );
     assert!(has(&texts(&ctx, &mut app), "Copy Stream URL"));
+    egui::Popup::close_all(&ctx);
 
     app.apply_action(UiAction::ExplorerCopyStreamUrl(video_id));
     let mut copied = None;

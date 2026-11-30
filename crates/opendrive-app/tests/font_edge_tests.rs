@@ -202,10 +202,16 @@ fn settings_font_ui_widgets_and_action_fallbacks_work() {
     app.apply_action(UiAction::ToggleTheme);
     let _ = run_frame(&ctx, &mut app, Vec::new());
     let fkey = ctx.data(|d| d.get_temp::<String>(egui::Id::unique("od_applied_font_key")));
-    assert_eq!(
-        fkey.as_deref(),
-        app.state.settings.ui_font_family.as_deref()
+    let expected_font_key = format!(
+        "{:?}:{}",
+        app.state.settings.ui_language,
+        app.state
+            .settings
+            .ui_font_family
+            .as_deref()
+            .unwrap_or("__default__")
     );
+    assert_eq!(fkey.as_deref(), Some(expected_font_key.as_str()));
     let wheel = egui::Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
         delta: egui::Vec2::new(0.0, -900.0),

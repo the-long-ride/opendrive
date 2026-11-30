@@ -1,6 +1,7 @@
 //! Pure-Rust Control Center application state, actions, custom chrome, Bento Grid, Explorer, and tray bridge.
 
 mod actions;
+mod agent_jobs;
 mod auth_handlers;
 mod auth_reauth;
 pub mod bento;
@@ -12,6 +13,7 @@ mod font_actions;
 pub mod ledger;
 pub mod modals;
 pub mod panels;
+mod preferences;
 mod release_actions;
 pub mod resize;
 mod settings_actions;
@@ -72,6 +74,7 @@ pub struct ControlCenterApp {
     pub font_draft: FontPickerDraft,
     pub(crate) font_import: Option<FontImportHandle>,
     pub(crate) applied_font: Option<Option<String>>,
+    pub(crate) applied_language: Option<opendrive_core::UiLanguage>,
     pub form_error: Option<String>,
     pub notice: Option<UiNotice>,
     pub notice_expires_at: Option<std::time::Instant>,
@@ -88,6 +91,7 @@ pub struct ControlCenterApp {
     pub(crate) avatar_attempted: HashSet<Uuid>,
     pub available_release: Option<ReleaseInfo>,
     pub(crate) release_check: Option<ReleaseCheckHandle>,
+    agent_change: Option<agent_jobs::AgentChange>,
     pub release_checking: bool,
     pub(crate) startup_release_checked: bool,
     pub explorer: ExplorerState,
@@ -129,6 +133,7 @@ impl ControlCenterApp {
             font_draft: FontPickerDraft::default(),
             font_import: None,
             applied_font: None,
+            applied_language: None,
             form_error: None,
             notice: None,
             notice_expires_at: None,
@@ -145,6 +150,7 @@ impl ControlCenterApp {
             avatar_attempted: HashSet::new(),
             available_release: None,
             release_check: None,
+            agent_change: None,
             release_checking: false,
             startup_release_checked: false,
             explorer: ExplorerState::default(),
@@ -167,6 +173,7 @@ impl ControlCenterApp {
 
     pub fn render_root(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        crate::design::i18n::set_language(&ctx, self.state.settings.ui_language);
         self.repaint_ctx = Some(ctx.clone());
         handle_frameless_resize(&ctx);
         handle_keyboard_zoom(&ctx);
@@ -174,10 +181,13 @@ impl ControlCenterApp {
         self.handle_explorer_drop(&ctx);
         self.poll_auth();
         self.poll_explorer_jobs();
+        self.poll_local_folder(&ctx);
         self.maybe_check_releases_on_startup();
         self.poll_release_check();
+        self.poll_agent_change(&ctx);
         self.poll_font_import();
         self.poll_bridge_and_avatars(&ctx);
+        self.update_inspector();
 
         let mut actions = Vec::new();
         self.drain_tray_and_close(&ctx, &mut actions);

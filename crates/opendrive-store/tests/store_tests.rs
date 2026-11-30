@@ -26,6 +26,40 @@ fn sample_node(id: i64, acct: Uuid, drive_id: &str, name: &str, parent_id: Optio
 }
 
 #[test]
+fn node_ids_are_reserved_across_connections_and_account_ownership_is_fixed() {
+    let dir = std::env::temp_dir().join(format!("opendrive-node-id-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let db = dir.join("meta.db");
+    let first = Store::open(db.to_str().unwrap()).unwrap();
+    let second = Store::open(db.to_str().unwrap()).unwrap();
+    let account = Uuid::new_v4();
+    first
+        .upsert_node(&sample_node(12, account, "old", "Existing", None))
+        .unwrap();
+    let a = first.reserve_node_id().unwrap();
+    let b = second.reserve_node_id().unwrap();
+    assert_eq!((a, b), (13, 14));
+    second
+        .upsert_node(&sample_node(b, account, "mine", "Original", None))
+        .unwrap();
+    assert!(first
+        .upsert_node(&sample_node(
+            b,
+            Uuid::new_v4(),
+            "foreign",
+            "Collision",
+            None
+        ))
+        .is_err());
+    assert_eq!(first.get_node(b).unwrap().unwrap().name, "Original");
+    drop((first, second));
+    let reopened = Store::open(db.to_str().unwrap()).unwrap();
+    assert_eq!(reopened.reserve_node_id().unwrap(), 15);
+    drop(reopened);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn node_crud_listing_trash_and_tokens() {
     let dir = std::env::temp_dir().join(format!("opendrive-store-test-{}", Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();

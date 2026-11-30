@@ -2,6 +2,35 @@
 
 All notable changes to OpenDrive are documented in this file.
 
+## [v0.4.0] - 2026-11-30
+
+### Added
+
+- **Favorites and Trash Explorer Scopes (`opendrive-store/src/favorites.rs`, `opendrive-drive/src/trash.rs`, `runtime/explorer_{favorites,trash}.rs`)**: Added account-scoped virtual Favorites folders and Drive shortcuts, plus paginated Trash browsing, capability-checked restore, and confirmed permanent deletion.
+- **Drive Details, Preview, Activity, and Collaboration (`opendrive-drive/src/{inspector,collaboration}.rs`, `desktop/explorer/{inspector,collaboration}*.rs`)**: Added an optional Explorer details panel with bounded text/image previews, metadata, recent activity, Drive owner details, revision history, link copying, and per-recipient sharing results.
+- **Built-in MCP Server and Agent Setup (`runtime/mcp/*`, `runtime/agents/*`, `desktop/modals/{agents,mcp_access}.rs`)**: Added stdio and authenticated loopback Streamable HTTP transports, paginated Explorer tools, safe diagnostics, and account-scoped process-lifetime write grants. Added detected-agent MCP and skill installation controls.
+- **Agent CLI and Managed Integrations (`runtime/agents/*`, `desktop/agent_jobs.rs`)**: Added `opendrive agents list`, `install-mcp`, `uninstall-mcp`, `install-skill`, and `uninstall-skill` for supported agent profiles, with independent MCP and skill changes.
+- **Localized Desktop UI (`opendrive-core/src/lib.rs`, `design/i18n.rs`, `design/i18n/*.tsv`)**: Added persisted English, Vietnamese, Spanish, Simplified Chinese, Japanese, Korean, and Russian UI language selection.
+- **Desktop Image Preview Safety and Language Fonts (`runtime/image_decode.rs`, `design/theme_fonts.rs`, `assets/fonts/`)**: Added bounded image decoding for profile avatars and Explorer previews, plus bundled CJK fallback and language-specific font ordering.
+
+### Changed
+
+- **Explorer Navigation and Selection (`desktop/explorer/{navigation,scope_nav,scope_list,scope_selection}.rs`)**: Added account-scoped Favorites and Trash navigation, Back, Forward, and Up controls with Alt-arrow shortcuts, mouse Back and Forward, F5 refresh, scoped multi-selection, and fixed action bars for the new virtual scopes.
+- **Drive API and Transfer Reporting (`opendrive-drive/src/{collaboration,inspector,trash,transfer_meter,uploads}.rs`)**: Split and expanded Drive operations for collaboration, revision/activity inspection, Trash, resumable uploads, and transfer-rate reporting.
+- **Agent Integration Management (`runtime/agents/*`, `docs/mcp.md`)**: Added managed client registrations and independently removable bundled skills, with setup guidance for supported MCP clients and explicit account permission controls.
+- **Explorer Local Files and Transfer Metrics (`desktop/explorer/local_files.rs`, `opendrive-drive/src/transfer_meter.rs`)**: Mounted folders show unindexed local files with an Upload to Drive action. Explorer shows loading while folder contents arrive, and Sync Pulse shows upload and download rates and animates while transfers are active.
+- **Explorer Details Layout**: The Details panel defaults on, with adjustable width and resizable Preview, Metadata, and Recent activity sections. Images shrink to fit and retain their original pixel size when there is room.
+- **Settings and AI Agent Setup**: Added a shortcut to copy the Google Cloud Console link, clarified font selection across languages, and updated the app logo and agent badges. Supported profiles include Antigravity variants, Devin, OpenCode, and Pi. DeepSeek Harness supports managed skill installation and manual MCP setup.
+- **Bento and Explorer Interaction Polish (`desktop/explorer/{items,items_grid,scope_list}.rs`, `design/widgets_bento.rs`)**: Stabilized double-click activation across list and grid layouts and refined Favorites and Trash rows and selection controls.
+- **Windows Setup and Uninstall (`scripts/windows/*`, `runtime/uninstall/*`, `.github/workflows/release.yml`)**: Added upgrade handling for a running installation with close, manual-close-and-retry, and cancel choices, plus retry/cancel on copy failure. Silent upgrades stop processes that match the installed executable path before replacing it. Setup defaults to sign-in startup and opening OpenDrive after setup, remembers the sign-in setting, leaves the desktop shortcut unchecked, and reports the install size in Installed Apps. Uninstall offers cache cleanup or full app-data cleanup, including OpenDrive credentials, user environment entries, and managed agent integrations. Both options preserve files in sync folders.
+- **Release and Documentation Tooling (`scripts/validate-specs.mjs`, `scripts/test/validate-specs.test.mjs`)**: Added schema and link validation for the AI-facing `docs/specs/` knowledge map.
+
+### Fixed
+
+- **Explorer Request and Selection Isolation (`runtime/explorer_inspector.rs`, `desktop/explorer/inspector.rs`)**: Discarded inspector results when the selected account, item, or refresh is no longer active.
+- **Favorites and Trash Safety (`runtime/explorer_favorites.rs`, `runtime/explorer_trash.rs`, `desktop/explorer/trash_mutation.rs`)**: Revalidated selected items and Drive capabilities before group mutations; permanent deletion requires explicit confirmation.
+- **Zero-byte Local Edits During Sync Clear (`opendrive-sync/src/replica_paths.rs`)**: Uploads an edit that truncates a local file to zero bytes before clearing its replica. It preserves the local copy if the remote result cannot be verified.
+
 ## [v0.3.0] - 2026-11-26
 
 ### Added

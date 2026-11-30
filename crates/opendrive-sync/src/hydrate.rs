@@ -37,7 +37,7 @@ impl SyncEngine {
             }
             return Ok(swm.id);
         }
-        let swm_id = store.next_id().map_err(sync_err)?;
+        let swm_id = store.reserve_node_id().map_err(sync_err)?;
         store
             .upsert_node(&Node {
                 id: swm_id,
@@ -172,7 +172,7 @@ impl SyncEngine {
                     && !matches!(child.state, NodeState::Dirty | NodeState::Conflict)
                 {
                     if let Ok(Some(cp)) = store.get_cache_path(child.id) {
-                        crate::replica_clear::remove_regular_non_reparse(std::path::Path::new(&cp));
+                        crate::replica_paths::remove_regular_non_reparse(std::path::Path::new(&cp));
                     }
                     self.stream_cache.evict_node(child.id as NodeId);
                     let _ = store.trash_node_and_clear(child.id);
@@ -195,7 +195,7 @@ impl SyncEngine {
                     (NodeState::Cached, cur.pinned, cur.last_access_ms)
                 } else {
                     if let Ok(Some(cp)) = store.get_cache_path(cur.id) {
-                        crate::replica_clear::remove_regular_non_reparse(std::path::Path::new(&cp));
+                        crate::replica_paths::remove_regular_non_reparse(std::path::Path::new(&cp));
                     }
                     let _ = store.remove_cache_entry(cur.id);
                     self.stream_cache.evict_node(cur.id as NodeId);
@@ -206,7 +206,7 @@ impl SyncEngine {
         }
     }
 
-    fn upsert_hydrated_entry(
+    pub(crate) fn upsert_hydrated_entry(
         &self,
         store: &Store,
         account_id: Uuid,
@@ -226,7 +226,7 @@ impl SyncEngine {
         }
         let id = match existing.as_ref() {
             Some(ex) => ex.id,
-            None => store.next_id().map_err(sync_err)?,
+            None => store.reserve_node_id().map_err(sync_err)?,
         };
         let (state, pinned, last_access_ms) =
             self.reconcile_cached_state(store, existing.as_ref(), &f.md5, &f.head_revision_id);

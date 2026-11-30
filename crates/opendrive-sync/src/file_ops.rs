@@ -1,7 +1,7 @@
 //! Cloud + local delete, rename, and move operations on `SyncEngine`.
 
 use crate::engine::{sync_err, SyncEngine, SHARED_WITH_ME_DRIVE_ID};
-use crate::replica_clear::remove_regular_non_reparse;
+use crate::replica_paths::remove_regular_non_reparse;
 use crate::{NodeId, Result, SyncError};
 use opendrive_store::Node;
 use std::collections::HashSet;

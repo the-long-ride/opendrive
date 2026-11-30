@@ -87,6 +87,17 @@ impl Store {
         Ok(n)
     }
 
+    pub fn pending_content_uploads(&self, node_id: i64) -> Result<Vec<UploadRow>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT op_id, node_id, op, state, attempts, next_try_ms, resumable_uri, base_revision
+             FROM upload_queue WHERE node_id=?1 AND op IN ('create','update')
+             AND state IN ('pending','in_progress') ORDER BY op_id",
+        )?;
+        let rows = stmt.query_map(params![node_id], row_to_upload)?;
+        rows.collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(Into::into)
+    }
+
     pub fn queue_depth(&self) -> Result<usize> {
         let n: i64 = self.conn.query_row(
             "SELECT COUNT(*) FROM upload_queue WHERE state IN ('pending','in_progress')",

@@ -22,5 +22,8 @@ reqwest = { workspace = true }
 keyring = { workspace = true }
 open = { workspace = true }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Security_Credentials"] }
+
 [lints]
 workspace = true

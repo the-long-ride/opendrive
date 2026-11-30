@@ -1,9 +1,7 @@
 //! Unit/integration tests for Bridge channel helpers, UI starter, and persistence edge cases.
 
 use opendrive_app::runtime::bridge::Bridge;
-use opendrive_app::runtime::ui::{
-    bridge_from_controller, build_bridge_in_dirs, build_persistent_bridge,
-};
+use opendrive_app::runtime::ui::{bridge_from_controller, build_bridge_in_dirs};
 use opendrive_auth::SecretStore;
 use opendrive_core::{
     load_settings, AccountStatus, AppCommand, AppController, AppEvent, DocsMode, Settings,
@@ -43,14 +41,13 @@ fn bridge_channel_helpers_and_builders_work() {
     )
     .unwrap();
     assert!(persisted.state_snapshot().accounts.is_empty());
+    assert_eq!(persisted.state_snapshot().platform, std::env::consts::OS);
 
     let mem_bridge =
         build_bridge_in_dirs(AppController::new(Settings::default()), None, None).unwrap();
     assert!(mem_bridge.state_snapshot().accounts.is_empty());
 
-    let persistent = build_persistent_bridge(AppController::new(Settings::default())).unwrap();
-    assert_eq!(persistent.state_snapshot().platform, std::env::consts::OS);
-
+    drop(persisted);
     let _ = std::fs::remove_dir_all(data_dir);
 }
 
