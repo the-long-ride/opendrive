@@ -39,6 +39,8 @@ OpenDrive requires **no custom kernel drivers** (no WinFsp, Dokany, or macFUSE):
 
 Portable archives and native installers (`NSIS` `.exe`, `.dmg`, `.AppImage`, `.deb`) are published via GitHub Releases.
 
+On Windows, uninstalling keeps local data by default. **Clear data** removes downloaded caches and cached avatars. **Clear all OpenDrive data** also removes app settings, account records, pending upload staging, Windows Credential Manager entries managed by OpenDrive, managed MCP registrations and skills, and OpenDrive user environment variables. The uninstaller keeps files in sync folders and backups you exported.
+
 ## Features
 
 - **Full-Viewport Cloud Explorer:** Switch **My Drive** and **Shared with me** scopes with List/Grid views, search, folder caching, multi-select, drag-and-drop uploads, hierarchical sync badges (`Cloud`, `Indexed`, `PartialLocal`, `FullLocal`), and batch Copy/Move/Rename/Delete.
@@ -62,8 +64,11 @@ opendrive rename <account> <remote_path> <name>   # Rename Cloud + Local file or
 opendrive rm|delete <account> <remote_path>       # Trash on Drive and remove local copy
 opendrive cp|copy <account> <remote_path> [dest]  # Copy Cloud + Local file or folder
 opendrive mv|move <account> <remote_path> <dest>  # Move Cloud + Local file or folder
+opendrive mcp --account <UUID>                     # Start the read-only MCP stdio server
 opendrive --self-check                            # Run built-in end-to-end runtime self-check
 ```
+
+See the [MCP guide](docs/mcp.md) for client setup, authenticated localhost HTTP, and per-account write grants.
 
 ## Development Setup
 
@@ -78,13 +83,14 @@ npm run test:gate                       # Format, lint, scripts, and >=95% cover
 
 ## Roadmap
 
-Upcoming improvements planned on top of the `v0.3.0` core (also tracked in [docs/ROADMAP.md](docs/ROADMAP.md)):
+Completed Explorer milestones (also tracked in [docs/ROADMAP.md](docs/ROADMAP.md)):
 
 - **Explorer Collaboration & History:** File version history (Drive v3 revisions), owner card details (avatar, name, email with one-click copy), multi-email folder/file sharing permissions, and one-click Drive link copy.
 - **Details & Preview Panel (Toggleable, Default ON):** Optional right-side preview/inspector panel (`Settings` toggle) displaying item previews, metadata, and recent file/folder activity.
 - **New `Favorites` & `Trash` Scopes:** Add `Favorites` (user-created shortcuts and custom virtual folder hierarchies for quick navigation) and `Trash` (browse, restore, or permanently delete trashed Drive files/folders) alongside `My Drive` and `Shared with me`.
 - **Built-in MCP Server (AI Agent Integration):** Expose an `opendrive mcp` Model Context Protocol server (`stdio` / localhost) wrapping Explorer listing, sync controls, file operations, and safe diagnostics so AI agents can inspect and operate connected drives with explicit permission/read-only guards.
-- **Multi-Cloud Provider Support (Post-Drive Stability):** Extend the storage/sync abstraction beyond Google Drive to **OneDrive**, **Mega**, **Dropbox**, **Cloudinary**, and other providers once Google Drive file/folder workflows stabilize.
+
+Planned **Multi-Cloud Provider Support** extends the storage and sync abstraction beyond Google Drive once its file and folder workflows stabilize.
 
 ## Docs
 

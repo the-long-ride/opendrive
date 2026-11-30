@@ -45,6 +45,10 @@ impl SyncEngine {
                 .map_err(sync_err)?;
             (folder, children)
         };
+        if folder.account_id != account_id || folder.trashed {
+            return Err(SyncError::NotFound);
+        }
+        let visible = |node: &Node| node.account_id == account_id && !node.trashed;
         let is_root = folder.drive_id == "root";
         let is_swm = folder.drive_id == SHARED_WITH_ME_DRIVE_ID;
         let is_empty_root = is_root && children.is_empty();
@@ -55,16 +59,20 @@ impl SyncEngine {
             self.hydrate_folder(account_id, folder_node).await?;
         } else if (is_root || is_swm) && self.drive_client_for(account_id).is_ok() {
             if self.hydrate_folder(account_id, folder_node).await.is_err() {
-                return Ok(children.into_iter().filter(|c| !c.trashed).collect());
+                return Ok(children.into_iter().filter(visible).collect());
             }
         } else {
-            return Ok(children.into_iter().filter(|c| !c.trashed).collect());
+            return Ok(children.into_iter().filter(visible).collect());
         }
         {
             let store = self.store.lock();
             let _ = store.update_node_state(folder_node as i64, NodeState::Cached, None);
         }
-        self.list_cached_children(folder_node)
+        Ok(self
+            .list_cached_children(folder_node)?
+            .into_iter()
+            .filter(visible)
+            .collect())
     }
 
     pub async fn sync_down_node(

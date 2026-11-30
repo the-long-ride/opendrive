@@ -12,5 +12,8 @@ tracing = { workspace = true }
 dirs = { workspace = true }
 open = { workspace = true }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Registry"] }
+
 [lints]
 workspace = true

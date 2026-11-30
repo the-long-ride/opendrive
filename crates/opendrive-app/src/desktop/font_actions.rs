@@ -29,15 +29,23 @@ impl ControlCenterApp {
 
     pub(crate) fn sync_applied_ui_font(&mut self, ctx: &egui::Context) {
         let target = self.state.settings.ui_font_family.clone();
-        if self.applied_font.as_ref() == Some(&target) {
+        if self.applied_font.as_ref() == Some(&target)
+            && self.applied_language == Some(self.state.settings.ui_language)
+        {
             return;
         }
         self.applied_font = Some(target.clone());
+        self.applied_language = Some(self.state.settings.ui_language);
         let bytes = target.as_deref().and_then(|fam| {
             self.ensure_font_catalog_loaded();
             resolve_font_bytes(fam, &self.available_fonts)
         });
-        apply_ui_font(ctx, target.as_deref(), bytes);
+        apply_ui_font(
+            ctx,
+            target.as_deref(),
+            bytes,
+            self.state.settings.ui_language,
+        );
     }
 
     fn set_font_msg(&mut self, is_err: bool, msg: impl Into<String>) {
@@ -79,6 +87,7 @@ impl ControlCenterApp {
         let res = self.bridge.update_ui_font(Some(matched.clone()));
         if res.is_ok() {
             self.applied_font = None;
+            self.applied_language = None;
             self.set_font_msg(false, format!("UI font set to {matched}"));
             app_log_hub().record_event(
                 LogSeverity::Info,
@@ -99,6 +108,7 @@ impl ControlCenterApp {
             Ok(next) => {
                 self.state = next;
                 self.applied_font = None;
+                self.applied_language = None;
                 self.set_font_msg(false, "Restored default OpenDrive UI font");
             }
             Err(err) => self.set_font_msg(true, err),

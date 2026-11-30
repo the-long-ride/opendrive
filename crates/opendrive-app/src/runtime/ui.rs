@@ -29,6 +29,15 @@ pub fn bridge_from_controller_with_secrets(
     secrets: Arc<dyn SecretStore>,
 ) -> anyhow::Result<Bridge> {
     let engine = Arc::new(SyncEngine::new(store));
+    bridge_from_engine(ctrl, config_dir, engine, secrets)
+}
+
+fn bridge_from_engine(
+    ctrl: AppController,
+    config_dir: Option<PathBuf>,
+    engine: Arc<SyncEngine>,
+    secrets: Arc<dyn SecretStore>,
+) -> anyhow::Result<Bridge> {
     engine.set_bandwidth_limit(ctrl.settings.bandwidth_limit);
     let (bridge, mut cmd_rx) =
         Bridge::new_with_secrets(ctrl.settings.clone(), engine, config_dir, secrets);
@@ -76,15 +85,52 @@ pub fn build_bridge_in_dirs_with_secrets(
     data_dir: Option<&Path>,
     secrets: Arc<dyn SecretStore>,
 ) -> anyhow::Result<Bridge> {
+    build_bridge(ctrl, config_dir, data_dir, secrets, false)
+}
+
+pub fn lock_local_data(data_dir: &Path, exclusive: bool) -> anyhow::Result<std::fs::File> {
+    std::fs::create_dir_all(data_dir)?;
+    let file = std::fs::File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(data_dir.join("runtime.lock"))?;
+    let locked = if exclusive {
+        file.try_lock()
+    } else {
+        file.try_lock_shared()
+    };
+    locked.map_err(|error| anyhow::anyhow!("OpenDrive local data is in use: {error}"))?;
+    Ok(file)
+}
+
+pub(crate) fn build_bridge(
+    ctrl: AppController,
+    config_dir: Option<PathBuf>,
+    data_dir: Option<&Path>,
+    secrets: Arc<dyn SecretStore>,
+    exclusive: bool,
+) -> anyhow::Result<Bridge> {
+    let lock = data_dir
+        .map(|dir| lock_local_data(dir, exclusive))
+        .transpose()?;
     let store = match data_dir {
         Some(dir) => {
-            std::fs::create_dir_all(dir)?;
             let db = dir.join("meta.db");
-            Store::open(db.to_str().unwrap_or("meta.db"))?
+            Store::open(
+                db.to_str()
+                    .ok_or_else(|| anyhow::anyhow!("Invalid OpenDrive database path"))?,
+            )?
         }
         None => Store::open_in_memory()?,
     };
-    let mut bridge = bridge_from_controller_with_secrets(ctrl, config_dir, store, secrets)?;
+    let mut engine = SyncEngine::new(store);
+    if let Some(dir) = data_dir {
+        engine = engine.with_staging_dir(dir.join("staging"))?;
+    }
+    let mut bridge = bridge_from_engine(ctrl, config_dir, Arc::new(engine), secrets)?;
+    bridge.data_lock = lock.map(Arc::new);
     if let Some(dir) = data_dir {
         bridge
             .engine()
@@ -96,16 +142,30 @@ pub fn build_bridge_in_dirs_with_secrets(
 }
 
 pub fn build_persistent_bridge(ctrl: AppController) -> anyhow::Result<Bridge> {
+    build_live_bridge(ctrl, false)
+}
+
+pub(crate) fn build_live_bridge(ctrl: AppController, exclusive: bool) -> anyhow::Result<Bridge> {
+    #[cfg(windows)]
+    let ctrl = {
+        let mut ctrl = ctrl;
+        match opendrive_platform::autostart_enabled() {
+            Ok(enabled) => ctrl.settings.autostart = enabled,
+            Err(error) => tracing::warn!(%error, "Could not read the Windows startup registration"),
+        }
+        ctrl
+    };
     let vd_enabled = ctrl.settings.virtual_drive_enabled;
     let vd_letter = ctrl.settings.virtual_drive_letter.clone();
     let config_dir = opendrive_platform::config_dir().ok();
     let _ = opendrive_platform::ensure_dirs();
     let data_dir = opendrive_platform::data_dir().ok();
-    let bridge = build_bridge_in_dirs_with_secrets(
+    let bridge = build_bridge(
         ctrl,
         config_dir,
         data_dir.as_deref(),
         Arc::new(OsKeyringStore),
+        exclusive,
     )?;
     if !crate::runtime::mount_manager::live::is_foreign_mount_owner_alive() {
         if let Ok(root) = opendrive_platform::mount_root() {
@@ -118,7 +178,14 @@ pub fn build_persistent_bridge(ctrl: AppController) -> anyhow::Result<Bridge> {
             }
         }
     }
-    Ok(bridge.with_mount_manager(Arc::new(MountManager::new_live())))
+    let bridge = bridge.with_mount_manager(Arc::new(MountManager::new_live()));
+    #[cfg(windows)]
+    let bridge = {
+        let mut bridge = bridge;
+        bridge.manage_windows_startup = true;
+        bridge
+    };
+    Ok(bridge)
 }
 
 pub fn run_desktop_ui(ctrl: AppController) -> anyhow::Result<()> {
@@ -131,6 +198,10 @@ pub fn run_tray_loop(ctrl: AppController) -> anyhow::Result<()> {
     let bridge = build_persistent_bridge(ctrl)?;
     crate::shell::tray_loop::run_tray(bridge)
 }
+
+#[cfg(test)]
+#[path = "ui_lock_tests.rs"]
+mod ui_lock_tests;
 
 #[cfg(test)]
 mod tests {

@@ -2,174 +2,176 @@
 
 use super::file_ops_modal::ExplorerClipboard;
 use super::file_ops_ui::{
-    mutable_file_op_items, paste_label_for, render_popup_menu_items, PopupMenuItem,
+    mutable_file_op_items, paste_label_for, render_popup_menu_items, PopupMenuItem, FILE_OP_BUTTONS,
 };
 use super::items::activate_entry_action;
 use super::selection::ToolbarSelection;
+use crate::design::i18n::{language, tr};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     menu_dropdown_button, pill_button, pill_button_width, vertical_divider, ButtonVariant, IconKind,
 };
+use crate::design::widgets_badges::DIVIDER_WIDTH;
 use crate::desktop::UiAction;
 use eframe::egui::{self, Vec2};
-use opendrive_core::Account;
-use uuid::Uuid;
+use opendrive_core::{Account, UiLanguage};
 
 const ACTION_GAP: f32 = 6.5;
+const OPEN: (IconKind, &str) = (IconKind::External, "Open");
+const SYNC: (IconKind, &str) = (IconKind::CloudDownload, "Sync");
+const MORE: &str = "More";
+const STREAM_URL: (IconKind, &str) = (IconKind::Copy, "Copy Stream URL");
+const PASTE_ICON: IconKind = IconKind::Check;
+const CLEAR_ICON: IconKind = IconKind::Close;
 
-fn toolbar_file_op_specs(
-    tsel: &ToolbarSelection,
-    can_write: bool,
-) -> Vec<(IconKind, &'static str, ButtonVariant, UiAction)> {
-    let allow_rename = can_write && !tsel.mutable_ids.is_empty() && tsel.can_rename;
-    mutable_file_op_items(&tsel.mutable_ids, allow_rename)
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ActionLayout {
+    Inline,
+    More,
 }
 
-fn render_toolbar_file_ops(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    tsel: &ToolbarSelection,
-    can_write: bool,
-    actions: &mut Vec<UiAction>,
-) {
-    let mut_ok = can_write && !tsel.mutable_ids.is_empty();
-    for (icon, lbl, var, act) in toolbar_file_op_specs(tsel, can_write) {
-        if pill_button(ui, pal, Some(icon), lbl, var, true, mut_ok) {
-            actions.push(act);
-        }
-    }
+fn row_width(widths: &[f32]) -> f32 {
+    widths.iter().sum::<f32>() + widths.len().saturating_sub(1) as f32 * ACTION_GAP
 }
 
-fn render_clipboard_paste_controls(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    active_acct_id: Option<Uuid>,
-    clipboard: Option<&ExplorerClipboard>,
-    can_write: bool,
-    actions: &mut Vec<UiAction>,
-) {
-    if let Some(pl) = paste_label_for(clipboard, active_acct_id, can_write) {
-        vertical_divider(ui, pal);
-        if pill_button(
-            ui,
-            pal,
-            Some(IconKind::Check),
-            pl,
-            ButtonVariant::TactilePill,
-            true,
-            true,
-        ) {
-            actions.push(UiAction::ExplorerPasteClipboard(None));
-        }
-        if pill_button(
-            ui,
-            pal,
-            Some(IconKind::Close),
-            "",
-            ButtonVariant::Default,
-            true,
-            true,
-        ) {
-            actions.push(UiAction::ExplorerClearClipboard);
-        }
+fn primary_widths(ui: &egui::Ui, pal: &ThemePalette, selection_width: f32) -> [f32; 4] {
+    [
+        selection_width,
+        DIVIDER_WIDTH,
+        pill_button_width(ui, pal, Some(OPEN.0), tr(ui, OPEN.1), true, false),
+        pill_button_width(ui, pal, Some(SYNC.0), tr(ui, SYNC.1), true, true),
+    ]
+}
+
+fn selection_label(ui: &egui::Ui, count: impl std::fmt::Display) -> String {
+    if language(ui.ctx()) == UiLanguage::English {
+        format!("{count} selected")
+    } else {
+        format!("{}: {count}", tr(ui, "Selected"))
     }
 }
 
-pub(super) fn action_controls_width(
-    ui: &egui::Ui,
-    pal: &ThemePalette,
-    active_acct: Option<&Account>,
-    tsel: &ToolbarSelection,
-    clipboard: Option<&ExplorerClipboard>,
-) -> f32 {
-    use IconKind as I;
-    let can_write = active_acct.is_some_and(|a| !a.read_only);
-    let pw = |ic, lbl: &str, chev| pill_button_width(ui, pal, Some(ic), lbl, true, chev);
-    let count = tsel.selected_ids.len();
-    let mut parts = Vec::new();
-    let sel_lbl = format!("{count} selected");
-    if count > 0 {
-        parts.push(pw(I::Close, &sel_lbl, false));
-        parts.push(1.5);
-    }
-    if tsel.single_entry.is_some() {
-        parts.push(pw(I::External, "Open", false));
-    }
-    parts.push(pw(I::CloudDownload, "Sync", true));
-    for (ic, lbl, _, _) in toolbar_file_op_specs(tsel, can_write) {
-        parts.push(pw(ic, lbl, false));
-    }
-    if tsel.is_single_video {
-        parts.push(pw(I::Copy, "Copy Stream URL", false));
-    }
-    if let Some(pl) = paste_label_for(clipboard, active_acct.map(|a| a.id), can_write) {
-        parts.push(1.5);
-        parts.push(pw(I::Check, pl, false));
-        parts.push(pw(I::Close, "", false));
-    }
-    let gaps = parts.len().saturating_sub(1) as f32 * ACTION_GAP;
-    parts.into_iter().sum::<f32>() + gaps
+fn widest_selection_width(ui: &egui::Ui, pal: &ThemePalette, capacity: usize) -> f32 {
+    // Measure the count label against the current font at the largest possible digit count.
+    let digits = capacity.max(1).ilog10() as usize + 1;
+    (0..=9)
+        .map(|digit| selection_label(ui, digit.to_string().repeat(digits)))
+        .map(|label| pill_button_width(ui, pal, Some(CLEAR_ICON), &label, true, false))
+        .fold(0.0, f32::max)
 }
 
-/// Reserves steady wide-row width so selecting a single item does not wrap the toolbar mid-double-click.
+/// Reserve a width for all selection states in the current folder.
 pub(super) fn stable_action_controls_width(
     ui: &egui::Ui,
     pal: &ThemePalette,
     active_acct: Option<&Account>,
-    tsel: &ToolbarSelection,
+    selection_capacity: usize,
     clipboard: Option<&ExplorerClipboard>,
 ) -> f32 {
-    use IconKind as I;
-    let actual = action_controls_width(ui, pal, active_acct, tsel, clipboard);
+    let mut widths = Vec::from(primary_widths(
+        ui,
+        pal,
+        widest_selection_width(ui, pal, selection_capacity),
+    ));
+    let measure = |icon, label| pill_button_width(ui, pal, Some(icon), tr(ui, label), true, false);
+    widths.extend(
+        FILE_OP_BUTTONS
+            .into_iter()
+            .map(|(icon, label)| measure(icon, label)),
+    );
+    widths.push(measure(STREAM_URL.0, STREAM_URL.1));
     let can_write = active_acct.is_some_and(|a| !a.read_only);
-    let pw = |ic, lbl: &str, chev| pill_button_width(ui, pal, Some(ic), lbl, true, chev);
-    let mut parts = vec![
-        pw(I::Close, "99 selected", false),
-        1.5,
-        pw(I::External, "Open", false),
-        pw(I::CloudDownload, "Sync", true),
-        pw(I::Edit, "Rename", false),
-        pw(I::Copy, "Copy", false),
-        pw(I::MoveRight, "Move", false),
-        pw(I::Trash, "Delete", false),
-        pw(I::Copy, "Copy Stream URL", false),
-    ];
-    if let Some(pl) = paste_label_for(clipboard, active_acct.map(|a| a.id), can_write) {
-        parts.extend([1.5, pw(I::Check, pl, false), pw(I::Close, "", false)]);
+    if let Some(label) = paste_label_for(clipboard, active_acct.map(|a| a.id), can_write) {
+        widths.extend([
+            DIVIDER_WIDTH,
+            measure(PASTE_ICON, label),
+            measure(CLEAR_ICON, ""),
+        ]);
     }
-    let steady = parts.iter().sum::<f32>() + parts.len().saturating_sub(1) as f32 * ACTION_GAP;
-    actual.max(steady)
+    row_width(&widths)
+}
+
+fn render_inline_item(
+    ui: &mut egui::Ui,
+    pal: &ThemePalette,
+    item: PopupMenuItem<'_>,
+    label: &str,
+    actions: &mut Vec<UiAction>,
+) {
+    let label = tr(ui, label);
+    let icon = Some(item.icon);
+    if pill_button(ui, pal, icon, label, item.variant, true, item.enabled) {
+        actions.push(item.action);
+    }
+}
+
+fn render_secondary_actions(
+    ui: &mut egui::Ui,
+    pal: &ThemePalette,
+    mut items: Vec<PopupMenuItem<'static>>,
+    clipboard: Option<&'static str>,
+    layout: ActionLayout,
+    actions: &mut Vec<UiAction>,
+) {
+    let clipboard_items = clipboard.map(|label| {
+        [
+            PopupMenuItem::new(
+                PASTE_ICON,
+                label,
+                ButtonVariant::TactilePill,
+                true,
+                UiAction::ExplorerPasteClipboard(None),
+            ),
+            PopupMenuItem::def(
+                CLEAR_ICON,
+                "Clear Clipboard",
+                UiAction::ExplorerClearClipboard,
+            ),
+        ]
+    });
+    if layout == ActionLayout::More {
+        items.extend(clipboard_items.into_iter().flatten());
+        items.retain(|item| item.enabled);
+        let enabled = !items.is_empty();
+        let more = tr(ui, MORE);
+        let button = menu_dropdown_button(ui, pal, None, more, ButtonVariant::Default, enabled);
+        if enabled {
+            egui::Popup::menu(&button).show(|ui| render_popup_menu_items(ui, pal, &items, actions));
+        }
+        return;
+    }
+    for item in items {
+        let label = item.label;
+        render_inline_item(ui, pal, item, label, actions);
+    }
+    if let Some([paste, clear]) = clipboard_items {
+        vertical_divider(ui, pal);
+        let label = paste.label;
+        render_inline_item(ui, pal, paste, label, actions);
+        render_inline_item(ui, pal, clear, "", actions);
+    }
 }
 
 pub(super) fn render_upload_menu(
     ui: &mut egui::Ui,
     pal: &ThemePalette,
-    up_ok: bool,
+    enabled: bool,
     actions: &mut Vec<UiAction>,
 ) {
-    let up_resp = menu_dropdown_button(
-        ui,
-        pal,
-        Some(IconKind::CloudUpload),
-        "Upload",
-        ButtonVariant::Default,
-        up_ok,
-    );
-    if up_ok {
-        egui::Popup::menu(&up_resp).show(|ui| {
+    let upload = tr(ui, "Upload");
+    let icon = Some(IconKind::CloudUpload);
+    let button = menu_dropdown_button(ui, pal, icon, upload, ButtonVariant::Default, enabled);
+    if enabled {
+        egui::Popup::menu(&button).show(|ui| {
             let items = [
-                PopupMenuItem::new(
+                PopupMenuItem::def(
                     IconKind::CloudUpload,
                     "Upload Files",
-                    ButtonVariant::Default,
-                    true,
                     UiAction::ExplorerSyncUpFiles,
                 ),
-                PopupMenuItem::new(
+                PopupMenuItem::def(
                     IconKind::Folder,
                     "Upload Folder",
-                    ButtonVariant::Default,
-                    true,
                     UiAction::ExplorerSyncUpFolder,
                 ),
             ];
@@ -178,12 +180,20 @@ pub(super) fn render_upload_menu(
     }
 }
 
+fn fits_compact_selection_pill(ui: &egui::Ui, pal: &ThemePalette, label: &str) -> bool {
+    let selection_width = pill_button_width(ui, pal, Some(CLEAR_ICON), label, true, false);
+    let [selection, divider, open, sync] = primary_widths(ui, pal, selection_width);
+    let more = pill_button_width(ui, pal, None, tr(ui, MORE), true, true);
+    row_width(&[selection, divider, open, sync, more]) <= ui.available_width()
+}
+
 pub(super) fn render_action_controls(
     ui: &mut egui::Ui,
     pal: &ThemePalette,
     active_acct: Option<&Account>,
     tsel: &ToolbarSelection,
     clipboard: Option<&ExplorerClipboard>,
+    layout: ActionLayout,
     actions: &mut Vec<UiAction>,
 ) {
     use ButtonVariant as V;
@@ -193,22 +203,32 @@ pub(super) fn render_action_controls(
     let has_acct = active_acct.is_some();
     let can_write = active_acct.is_some_and(|a| !a.read_only);
     let count = tsel.selected_ids.len();
-    if count > 0 {
-        let lbl = format!("{count} selected");
-        if pill_button(ui, pal, Some(I::Close), &lbl, V::TactilePill, true, true) {
+    let lbl = selection_label(ui, count);
+    let show_count =
+        count > 0 && (layout == ActionLayout::Inline || fits_compact_selection_pill(ui, pal, &lbl));
+    if show_count {
+        if pill_button(ui, pal, Some(CLEAR_ICON), &lbl, V::TactilePill, true, true) {
             actions.push(A::ExplorerSelectEntry(None));
         }
         vertical_divider(ui, pal);
     }
-    if let Some(entry) = &tsel.single_entry {
-        if pill_button(ui, pal, Some(I::External), "Open", V::Primary, true, true) {
-            actions.push(activate_entry_action(entry));
-        }
+    let entry = tsel.single_entry.as_ref();
+    let open = tr(ui, OPEN.1);
+    if pill_button(
+        ui,
+        pal,
+        Some(OPEN.0),
+        open,
+        V::Primary,
+        true,
+        entry.is_some(),
+    ) {
+        actions.extend(entry.map(activate_entry_action));
     }
 
     let sync_ok = has_acct && count > 0;
-    let sync_resp =
-        menu_dropdown_button(ui, pal, Some(I::CloudDownload), "Sync", V::Default, sync_ok);
+    let sync = tr(ui, SYNC.1);
+    let sync_resp = menu_dropdown_button(ui, pal, Some(SYNC.0), sync, V::Default, sync_ok);
     if sync_ok {
         egui::Popup::menu(&sync_resp).show(|ui| {
             let ids = tsel.selected_ids.clone();
@@ -239,26 +259,36 @@ pub(super) fn render_action_controls(
         });
     }
 
-    render_toolbar_file_ops(ui, pal, tsel, can_write, actions);
-    if tsel.is_single_video
-        && pill_button(
-            ui,
-            pal,
-            Some(I::Copy),
-            "Copy Stream URL",
+    let mutable = can_write && !tsel.mutable_ids.is_empty();
+    let mut items: Vec<_> = mutable_file_op_items(&tsel.mutable_ids, mutable && tsel.can_rename)
+        .into_iter()
+        .map(|(icon, label, variant, action)| {
+            PopupMenuItem::new(icon, label, variant, mutable, action)
+        })
+        .collect();
+    if tsel.is_single_video {
+        items.push(PopupMenuItem::new(
+            STREAM_URL.0,
+            STREAM_URL.1,
             V::TactilePill,
             true,
-            true,
-        )
-    {
-        actions.push(A::ExplorerCopyStreamUrl(tsel.selected_ids[0]));
+            A::ExplorerCopyStreamUrl(tsel.selected_ids[0]),
+        ));
     }
-    render_clipboard_paste_controls(
-        ui,
-        pal,
-        active_acct.map(|a| a.id),
-        clipboard,
-        can_write,
-        actions,
-    );
+    if layout == ActionLayout::More {
+        items.extend(
+            entry
+                .into_iter()
+                .flat_map(super::collaboration::collaboration_items),
+        );
+        items.extend(entry.and_then(super::favorites::favorite_shortcut_action));
+    }
+    if count > 0 && !show_count {
+        items.insert(
+            0,
+            PopupMenuItem::def(CLEAR_ICON, "Clear Selection", A::ExplorerSelectEntry(None)),
+        );
+    }
+    let paste = paste_label_for(clipboard, active_acct.map(|a| a.id), can_write);
+    render_secondary_actions(ui, pal, items, paste, layout, actions);
 }

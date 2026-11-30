@@ -86,9 +86,20 @@ impl MountManager {
             .upload_base_override
             .as_deref()
             .unwrap_or(GOOGLE_DRIVE_UPLOAD_BASE);
-        let access =
-            fetch_fresh_access_token(acct, creds, secrets, self.token_url_override.as_deref())
-                .await?;
+        let activity = ctrl
+            .lock()
+            .expect("controller lock")
+            .settings
+            .explorer_activity_accounts
+            .contains(&acct.id);
+        let access = fetch_fresh_access_token(
+            acct,
+            creds,
+            secrets,
+            self.token_url_override.as_deref(),
+            activity,
+        )
+        .await?;
         Ok(access.map(|at| {
             attach_account_refresher(
                 DriveClient::with_base_urls(at, api_base, upload_base),

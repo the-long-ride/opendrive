@@ -11,7 +11,7 @@ pub fn materialize_conflict_sibling(
 ) -> Result<Node, String> {
     let date = chrono_date();
     let display = conflict_name(&local.display_name, host, &date);
-    let id = store.next_id().map_err(|e| e.to_string())?;
+    let id = store.reserve_node_id().map_err(|e| e.to_string())?;
     let sibling = Node {
         id,
         account_id: local.account_id,

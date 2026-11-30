@@ -3,6 +3,7 @@
 use super::file_ops_modal::ExplorerClipboard;
 use super::items::activate_entry_action;
 use super::selection::SelectionRef;
+use crate::design::i18n::tr;
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{icon_status_pill, menu_pill_button, ButtonVariant, IconKind};
 use crate::desktop::UiAction;
@@ -88,15 +89,24 @@ pub(super) fn paste_label_for(
     })
 }
 
+pub(super) const FILE_OP_BUTTONS: [(IconKind, &str); 4] = [
+    (IconKind::Edit, "Rename"),
+    (IconKind::Copy, "Copy"),
+    (IconKind::MoveRight, "Move"),
+    (IconKind::Trash, "Delete"),
+];
+
 pub(super) fn mutable_file_op_items(
     ids: &[NodeId],
     allow_rename: bool,
 ) -> Vec<(IconKind, &'static str, ButtonVariant, UiAction)> {
+    let [(edit, rename), (copy, copy_label), (move_right, move_label), (trash, delete)] =
+        FILE_OP_BUTTONS;
     let mut items = Vec::new();
     if allow_rename && ids.len() == 1 {
         items.push((
-            IconKind::Edit,
-            "Rename",
+            edit,
+            rename,
             ButtonVariant::Default,
             UiAction::ExplorerStartRename(ids[0]),
         ));
@@ -104,8 +114,8 @@ pub(super) fn mutable_file_op_items(
     let batch = ids.to_vec();
     items.extend([
         (
-            IconKind::Copy,
-            "Copy",
+            copy,
+            copy_label,
             ButtonVariant::Default,
             UiAction::ExplorerSetClipboard {
                 node_ids: batch.clone(),
@@ -113,8 +123,8 @@ pub(super) fn mutable_file_op_items(
             },
         ),
         (
-            IconKind::MoveRight,
-            "Move",
+            move_right,
+            move_label,
             ButtonVariant::Default,
             UiAction::ExplorerSetClipboard {
                 node_ids: batch.clone(),
@@ -122,8 +132,8 @@ pub(super) fn mutable_file_op_items(
             },
         ),
         (
-            IconKind::Trash,
-            "Delete",
+            trash,
+            delete,
             ButtonVariant::Danger,
             UiAction::ExplorerRequestDelete(batch),
         ),
@@ -171,7 +181,11 @@ pub(super) fn render_popup_menu_items(
     let menu_w = items.iter().fold(188.0_f32, |acc, item| {
         let tw = ui
             .painter()
-            .layout_no_wrap(item.label.to_owned(), font.clone(), pal.text_primary)
+            .layout_no_wrap(
+                tr(ui, item.label).to_owned(),
+                font.clone(),
+                pal.text_primary,
+            )
             .size()
             .x;
         acc.max(48.0 + tw)
@@ -180,11 +194,12 @@ pub(super) fn render_popup_menu_items(
     ui.set_max_width(menu_w);
     ui.spacing_mut().item_spacing = Vec2::new(0.0, 6.0);
     for item in items {
+        let label = tr(ui, item.label);
         if menu_pill_button(
             ui,
             pal,
             Some(item.icon),
-            item.label,
+            label,
             item.variant,
             menu_w,
             item.enabled,
@@ -221,6 +236,8 @@ pub(super) fn render_entry_context_menu(
             "Open",
             activate_entry_action(entry),
         ));
+        items.extend(super::collaboration::collaboration_items(entry));
+        items.extend(super::favorites::favorite_shortcut_action(entry));
     }
     items.push(PopupMenuItem::def(
         I::CloudDownload,

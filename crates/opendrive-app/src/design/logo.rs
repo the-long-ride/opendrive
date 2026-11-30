@@ -55,6 +55,7 @@ fn near_edges(px: f32, py: f32, edges: &[([f32; 2], [f32; 2])], half_w: f32) -> 
 pub fn render_logo_rgba(size: u32) -> Vec<u8> {
     let n = size.max(16) as usize;
     let sz = n as f32;
+    let scale = 1.045;
     let mut buf = vec![0u8; n * n * 4];
     let top_face = [TOP, TR, CTR, TL];
     let left_face = [TL, CTR, BOT, BL];
@@ -73,7 +74,8 @@ pub fn render_logo_rgba(size: u32) -> Vec<u8> {
     let border = 0.036;
     for py_i in 0..n {
         for px_i in 0..n {
-            let (px, py) = ((px_i as f32 + 0.5) / sz, (py_i as f32 + 0.5) / sz);
+            let px = 0.5 + ((px_i as f32 + 0.5) / sz - 0.5) / scale;
+            let py = 0.5 + ((py_i as f32 + 0.5) / sz - 0.5) / scale;
             let color = if near_edges(px, py, &edges, border) {
                 Some(INK)
             } else if point_in_poly(px, py, &LATCH) || point_in_poly(px, py, &SEAL) {

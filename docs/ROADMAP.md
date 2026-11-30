@@ -9,3 +9,10 @@
 | **M4**    | Control Center Web UI (Seijaku Cel Terminal), `ControlServer`, optional GPUI + tray             | **Done**               |
 | **M5**    | Multi-account polish, conflict copies, bandwidth limiter, LRU cache eviction, 90%+ quality gate | **Done**               |
 | **beta**  | Packaging, signed builds                                                                        | `release.yml` skeleton |
+
+## Explorer milestones
+
+- **Explorer collaboration and history** includes Drive revisions, owner cards, multi-email sharing, and Drive link copy.
+- **Details and preview** includes a default-on inspector with previews, metadata, and recent Drive activity.
+- **Favorites and Trash** includes custom shortcut folders and Drive Trash browsing, restore, and confirmed permanent deletion.
+- **MCP** includes read-only stdio and authenticated localhost HTTP, plus explicit per-account grants for supported file and sync operations. [MCP guide](mcp.md)

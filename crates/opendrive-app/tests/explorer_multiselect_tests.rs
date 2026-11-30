@@ -105,7 +105,7 @@ async fn explorer_multi_selection_shortcuts_and_batch_ops_work() {
     assert!(sel(&app).is_empty());
     let idle_shapes = send_frame(&ctx, &mut app, Vec::new()).shapes;
     assert!(!has_sub(&support::collect(&idle_shapes), "selected"));
-    for lbl in ["Sync", "Copy", "Move", "Delete"] {
+    for lbl in ["Open", "Sync", "More"] {
         click_at(&ctx, &mut app, text_pos(&idle_shapes, lbl), l, none);
     }
     assert!(!has(&texts(&ctx, &mut app), "Sync Down") && app.explorer.clipboard.is_none());
@@ -185,8 +185,9 @@ async fn explorer_multi_selection_shortcuts_and_batch_ops_work() {
         .select_only(Some(a_nid));
     let ro_shapes = send_frame(&ctx, &mut app, Vec::new()).shapes;
     let ro_t = support::collect(&ro_shapes);
-    assert!(has(&ro_t, "Delete") && !has(&ro_t, "Rename"));
-    click_at(&ctx, &mut app, text_pos(&ro_shapes, "Delete"), l, none);
+    assert!(has(&ro_t, "More") && !has(&ro_t, "Rename"));
+    click_at(&ctx, &mut app, text_pos(&ro_shapes, "More"), l, none);
+    assert!(!has(&texts(&ctx, &mut app), "Delete"));
     tap_key(&ctx, &mut app, Key::Delete, none);
     assert!(app.explorer.modal.is_none());
     set_ro(false);

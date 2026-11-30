@@ -1,7 +1,9 @@
 //! Batch Drive Explorer operations on `Bridge` with partial-progress accounting.
 
 use crate::runtime::bridge::Bridge;
-use opendrive_sync::NodeId;
+use crate::runtime::bridge_types::str_err;
+use crate::runtime::explorer_helpers::block_on_rt;
+use opendrive_sync::{NodeId, SyncSummary};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -41,6 +43,33 @@ fn run_batch_steps(
 }
 
 impl Bridge {
+    pub(crate) fn explorer_sync_selection(
+        &self,
+        account_id: Uuid,
+        node_id: NodeId,
+        clear: bool,
+    ) -> Result<SyncSummary, String> {
+        self.ensure_writable_account(account_id)?;
+        let rt = self.mounts.ensure_runtime()?;
+        self.ensure_account_drive_client(account_id, rt.handle())?;
+        let root = self.explorer_root_node(account_id)?;
+        let mounted = self.mounts.mounted_account_path(account_id);
+        let summary = block_on_rt(
+            rt.handle(),
+            self.engine
+                .sync_selected_node(account_id, root, node_id, mounted.as_deref(), clear),
+        )
+        .map_err(str_err)?;
+        if clear {
+            if let Some(path) = self.local_node_path(account_id, root, node_id) {
+                if path.exists() {
+                    self.mounts.dehydrate_path(&path);
+                }
+            }
+        }
+        Ok(summary)
+    }
+
     fn run_transfer_batch(
         &self,
         account_id: Uuid,

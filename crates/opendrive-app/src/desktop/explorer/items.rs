@@ -6,6 +6,7 @@ use super::items_grid::{consume_empty_area_click, render_empty_items_state};
 use super::list_header::{
     paint_theme_checkbox, render_list_header, row_checkbox_rect, CheckboxState, ListCols,
 };
+use super::local_files::LocalFileVisibility;
 use super::selection::SelectionRef;
 use super::{media_icon_and_color, AccountExplorerSession, ExplorerViewMode};
 use crate::design::formatters::{format_bytes, format_modified_date};
@@ -37,7 +38,7 @@ pub(super) fn item_size_label(entry: &ExplorerEntry) -> String {
     }
 }
 
-fn cell_ui(
+pub(super) fn cell_ui(
     ui: &mut egui::Ui,
     x: (f32, f32),
     row: Rect,
@@ -224,25 +225,28 @@ fn render_list_view(
 
 pub type LastItemClick = Option<(Uuid, NodeId, Pos2, f64)>;
 
-pub fn render_items_pane(
+pub(super) struct ItemsPaneConfig<'a> {
+    pub view_mode: ExplorerViewMode,
+    pub active_id: Option<Uuid>,
+    pub last_click: &'a mut LastItemClick,
+    pub local_files: LocalFileVisibility,
+}
+
+pub(super) fn render_items_pane(
     ui: &mut egui::Ui,
     pal: &ThemePalette,
     active_acct: Option<&Account>,
     session: Option<&AccountExplorerSession>,
     clipboard: Option<&ExplorerClipboard>,
-    (view_mode, active_id, last_click): (ExplorerViewMode, Option<Uuid>, &mut LastItemClick),
+    cfg: ItemsPaneConfig<'_>,
     actions: &mut Vec<UiAction>,
 ) {
     if active_acct.is_none() {
-        ui.label(
-            RichText::new("Select or connect an account to explore files.").color(pal.text_muted),
-        );
+        let hint = crate::design::i18n::tr(ui, "Select or connect an account to explore files.");
+        ui.label(RichText::new(hint).color(pal.text_muted));
         return;
     }
-    let Some(s) = session else {
-        ui.label(RichText::new("Loading Drive folder...").color(pal.text_muted));
-        return;
-    };
+    let Some(s) = session else { return };
     let filtered = super::selection::visible_sorted_entries(s);
     let sel_ids = s.effective_selected_ids();
     let sel = SelectionRef {
@@ -254,10 +258,13 @@ pub fn render_items_pane(
     let can_write = active_acct.is_some_and(|a| !a.read_only);
     let paste_label = paste_label_for(clipboard, active_acct.map(|a| a.id), can_write);
     if filtered.is_empty() {
+        if cfg.local_files == LocalFileVisibility::Visible {
+            return;
+        }
         render_empty_items_state(
             ui,
             pal,
-            s.entries.is_empty(),
+            s.entries.is_empty() && cfg.local_files == LocalFileVisibility::Empty,
             !sel_ids.is_empty(),
             paste_label,
             actions,
@@ -265,7 +272,7 @@ pub fn render_items_pane(
         return;
     }
     let action_start = actions.len();
-    match view_mode {
+    match cfg.view_mode {
         ExplorerViewMode::List => {
             render_list_view(ui, pal, &filtered, sel, can_write, paste_label, actions)
         }
@@ -281,10 +288,10 @@ pub fn render_items_pane(
     }
     super::items_grid::finalize_item_clicks(
         ui.ctx(),
-        active_id,
+        cfg.active_id,
         &filtered,
         action_start,
-        last_click,
+        cfg.last_click,
         actions,
     );
 }

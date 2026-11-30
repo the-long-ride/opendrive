@@ -225,7 +225,7 @@ async fn smart_tooltips_show_on_buttons_switches_and_context_menus() {
             t.contains("Mounted in Windows Explorer")
                 || t.contains("Local OpenDrive mount")
                 || t.contains("Google Docs, Sheets & Slides")
-                || t.contains("Background Google Drive sync")
+                || t.contains("No active Google Drive transfers")
                 || t.contains("Account is authenticated")
         }));
     }

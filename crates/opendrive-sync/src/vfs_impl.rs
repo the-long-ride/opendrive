@@ -105,6 +105,7 @@ impl VfsEngine for SyncEngine {
     }
 
     async fn open_write(&self, node: NodeId) -> Result<WriteHandle> {
+        let _node = self.node_write_lock(node).lock_owned().await;
         if let Some(ref staging) = *self.staging.lock() {
             staging
                 .open_write(node as i64)
@@ -114,6 +115,7 @@ impl VfsEngine for SyncEngine {
     }
 
     async fn write(&self, node: NodeId, offset: u64, data: &[u8]) -> Result<u32> {
+        let _node = self.node_write_lock(node).lock_owned().await;
         if let Some(ref staging) = *self.staging.lock() {
             staging
                 .write_at(node as i64, offset, data)
@@ -141,7 +143,7 @@ impl VfsEngine for SyncEngine {
         } else {
             Uuid::nil()
         };
-        let id = store.next_id().map_err(sync_err)?;
+        let id = store.reserve_node_id().map_err(sync_err)?;
         let n = Node {
             id,
             account_id,
@@ -173,6 +175,7 @@ impl VfsEngine for SyncEngine {
     }
 
     async fn rename(&self, node: NodeId, new_parent: NodeId, new_name: &OsStr) -> Result<()> {
+        let _node = self.node_write_lock(node).lock_owned().await;
         let new_name = new_name.to_string_lossy().to_string();
         let store = self.store.lock();
         let mut n = store
@@ -189,6 +192,7 @@ impl VfsEngine for SyncEngine {
     }
 
     async fn remove(&self, node: NodeId) -> Result<()> {
+        let _node = self.node_write_lock(node).lock_owned().await;
         let store = self.store.lock();
         if let Some(mut n) = store.get_node(node as i64).map_err(sync_err)? {
             n.trashed = true;

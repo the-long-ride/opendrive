@@ -1,18 +1,18 @@
 //! Background OAuth loopback + PKCE and Service Account JWT authentication runners.
 
+mod activity;
+mod browser;
+use browser::run_browser_oauth;
 mod complete;
 mod endpoints;
 
+pub(crate) use activity::start_activity_authorization;
 pub use endpoints::{AuthEndpoints, BrowserOpener, ItemLauncher, MultiFilePicker, VaultFilePicker};
 
 use crate::design::formatters::ConnectAuthMode;
 use crate::runtime::bridge::{AppStateResponse, Bridge};
 use eframe::egui;
-use opendrive_auth::{
-    bind_loopback, generate_pkce, random_state, wait_for_redirect, AuthClient, ServiceAccountKey,
-    DEFAULT_TOKEN_URI,
-};
-use opendrive_drive::DriveClient;
+use opendrive_auth::{ServiceAccountKey, DEFAULT_TOKEN_URI};
 use std::future::Future;
 use std::sync::mpsc;
 use tokio::sync::oneshot;
@@ -63,6 +63,7 @@ pub struct AuthSession {
     rx: mpsc::Receiver<AuthEvent>,
     cancel_tx: Option<oneshot::Sender<()>>,
     finished: bool,
+    pub(crate) activity_upgrade: bool,
 }
 
 impl AuthSession {
@@ -150,66 +151,8 @@ where
         rx,
         cancel_tx: Some(cancel_tx),
         finished: false,
+        activity_upgrade: false,
     }
-}
-
-async fn run_browser_oauth(
-    bridge: Bridge,
-    endpoints: AuthEndpoints,
-    params: OAuthStartParams,
-    tx: mpsc::Sender<AuthEvent>,
-    repaint_ctx: Option<egui::Context>,
-    mut cancel_rx: oneshot::Receiver<()>,
-) -> Result<Option<(AppStateResponse, String)>, String> {
-    let pkce = generate_pkce().map_err(|e| e.to_string())?;
-    let state = random_state();
-    let (listener, redirect_uri, _) = bind_loopback().await.map_err(|e| e.to_string())?;
-    let auth = AuthClient::with_endpoints(
-        params.client_id.trim().to_string(),
-        params.client_secret.trim().to_string(),
-        &endpoints.auth_url,
-        &endpoints.token_url,
-    );
-    let auth_url = auth.authorization_url(&redirect_uri, &pkce.challenge, &state, params.read_only);
-    notify(
-        &tx,
-        AuthEvent::BrowserReady {
-            auth_url: auth_url.clone(),
-            copy_to_clipboard: params.copy_link,
-        },
-        &repaint_ctx,
-    );
-    if params.open_browser {
-        if let Err(err) = (endpoints.browser_opener)(&auth_url) {
-            notify(&tx, AuthEvent::BrowserOpenWarning(err), &repaint_ctx);
-        }
-    }
-    let redirect = tokio::select! {
-        _ = &mut cancel_rx => return Ok(None),
-        res = wait_for_redirect(listener, &state, endpoints.redirect_timeout_secs) => {
-            res.map_err(|e| e.to_string())?
-        }
-    };
-    let (access, refresh) = tokio::select! {
-        _ = &mut cancel_rx => return Ok(None),
-        res = auth.exchange_code(&redirect.code, &pkce.verifier, &redirect_uri) => {
-            res.map_err(|e| e.to_string())?
-        }
-    };
-    let drive = DriveClient::with_base_urls(
-        access,
-        &endpoints.drive_api_base,
-        &endpoints.drive_upload_base,
-    );
-    let about = tokio::select! {
-        _ = &mut cancel_rx => return Ok(None),
-        res = drive.about() => res.map_err(|e| e.to_string())?,
-    };
-    let (acct_id, root_id, message) = bridge
-        .complete_oauth_account(&params, &refresh, &about, drive)
-        .await?;
-    let _ = bridge.engine().hydrate_folder(acct_id, root_id).await;
-    Ok(Some((bridge.state_snapshot(), message)))
 }
 
 async fn run_service_account(
@@ -223,15 +166,14 @@ async fn run_service_account(
     if key.token_uri == DEFAULT_TOKEN_URI {
         key.token_uri = endpoints.token_url.clone();
     }
+    let activity = params.target_account_id.is_some_and(|id| {
+        bridge.with_controller(|ctrl| ctrl.settings.explorer_activity_accounts.contains(&id))
+    });
     let access = tokio::select! {
         _ = &mut cancel_rx => return Ok(None),
-        res = key.fetch_access_token(params.read_only) => res.map_err(|e| e.to_string())?,
+        res = key.fetch_access_token_with_activity(params.read_only, activity) => res.map_err(|e| e.to_string())?,
     };
-    let drive = DriveClient::with_base_urls(
-        access,
-        &endpoints.drive_api_base,
-        &endpoints.drive_upload_base,
-    );
+    let drive = endpoints.drive_client(access);
     let about = tokio::select! {
         _ = &mut cancel_rx => return Ok(None),
         res = drive.about() => res.map_err(|e| e.to_string())?,
@@ -253,7 +195,7 @@ pub fn start_browser_oauth(
         ConnectAuthMode::BrowserOAuth,
         params.target_account_id,
         repaint_ctx,
-        move |tx, ctx, cancel| run_browser_oauth(bridge, endpoints, params, tx, ctx, cancel),
+        move |tx, ctx, cancel| run_browser_oauth(bridge, endpoints, params, tx, ctx, cancel, false),
     )
 }
 

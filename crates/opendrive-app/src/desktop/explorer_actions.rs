@@ -3,7 +3,6 @@
 use super::explorer::handle_explorer_file_op_action;
 use super::explorer::jobs::ExplorerJobEvent;
 use super::{ControlCenterApp, UiAction};
-use uuid::Uuid;
 
 impl ControlCenterApp {
     pub(crate) fn poll_explorer_jobs(&mut self) {
@@ -13,22 +12,43 @@ impl ControlCenterApp {
         }
         for ev in events {
             match ev {
-                ExplorerJobEvent::Listed {
+                ExplorerJobEvent::TrashListed {
+                    account,
+                    revision,
+                    append,
+                    result,
+                } => {
+                    self.explorer.dec_busy(account);
+                    self.finish_trash_list(account, revision, append, result);
+                }
+                ExplorerJobEvent::TrashChanged {
+                    account,
+                    mutation,
+                    results,
+                } => {
+                    self.explorer.dec_busy(account);
+                    self.finish_trash_change(account, mutation, results);
+                }
+                ExplorerJobEvent::FavoriteResolved {
                     account_id,
-                    folder_id,
-                    entries,
-                    epoch,
+                    request,
+                    result,
                 } => {
                     self.explorer.dec_busy(account_id);
-                    let cache_on = self.state.settings.explorer_folder_cache;
-                    let session = self.explorer.sessions.entry(account_id).or_default();
-                    if session.breadcrumbs.is_empty() {
-                        session
-                            .breadcrumbs
-                            .push((folder_id, session.scope.label().into()));
-                    }
-                    session.record_folder_entries(folder_id, entries, cache_on, Some(epoch));
+                    self.finish_favorite_open(account_id, request, result);
                 }
+                ExplorerJobEvent::Inspected(request, result) => {
+                    self.finish_inspection(request, *result)
+                }
+                ExplorerJobEvent::LocalFiles { key, files } => {
+                    self.explorer.local_files.complete(key, files);
+                }
+                ExplorerJobEvent::Listed {
+                    account_id,
+                    requested_folder,
+                    epoch,
+                    result,
+                } => self.finish_explorer_list(account_id, requested_folder, epoch, result),
                 ExplorerJobEvent::Mutated {
                     account_id,
                     folder_id,
@@ -99,6 +119,10 @@ impl ControlCenterApp {
                     self.pending_clipboard = Some(url);
                     self.set_ok("Copied stream URL to clipboard");
                 }
+                ExplorerJobEvent::Collaboration { account_id, result } => {
+                    self.explorer.dec_busy(account_id);
+                    self.finish_collaboration(account_id, result);
+                }
                 ExplorerJobEvent::Failed { account_id, error } => {
                     self.explorer.dec_busy(account_id);
                     self.set_err(error);
@@ -107,56 +131,17 @@ impl ControlCenterApp {
         }
     }
 
-    fn open_account_explorer(&mut self, id_str: &str) {
-        if id_str.trim().is_empty() {
-            if let Some(first) = self.state.accounts.first().map(|a| a.id.to_string()) {
-                return self.open_account_explorer(&first);
-            }
-            self.explorer.open = true;
-            self.explorer.active_account_id = None;
-            self.drawer_open = false;
-            self.reauth_account_id = None;
-            return;
-        }
-        let Ok(acct_id) = Uuid::parse_str(id_str.trim()) else {
-            self.set_err("Invalid account ID");
-            return;
-        };
-        if !self.state.accounts.iter().any(|a| a.id == acct_id) {
-            self.set_err("Account not found");
-            return;
-        }
-        self.explorer.open = true;
-        self.explorer.active_account_id = Some(acct_id);
-        self.drawer_open = false;
-        self.reauth_account_id = None;
-        if self
-            .explorer
-            .sessions
-            .get(&acct_id)
-            .is_some_and(|s| s.loaded)
-        {
-            if !self.state.settings.explorer_folder_cache {
-                if let Some(fid) = self.explorer.current_folder_id(acct_id) {
-                    self.navigate_explorer_folder(acct_id, fid);
-                }
-            }
-            return;
-        }
-        match self.bridge.explorer_root_node(acct_id) {
-            Ok(root_id) => {
-                let session = self.explorer.sessions.entry(acct_id).or_default();
-                if session.breadcrumbs.is_empty() {
-                    session.breadcrumbs.push((root_id, "My Drive".into()));
-                }
-                let target = session.breadcrumbs.last().map(|(id, _)| *id);
-                self.spawn_explorer_list(acct_id, target, false);
-            }
-            Err(err) => self.set_err(err),
-        }
-    }
-
     pub(crate) fn handle_explorer_action(&mut self, action: UiAction) {
+        if self.collaboration_inviting()
+            && matches!(
+                action,
+                UiAction::CloseExplorer
+                    | UiAction::OpenExplorer(_)
+                    | UiAction::ExplorerSelectAccount(_)
+            )
+        {
+            return;
+        }
         let acct_id = self.explorer.active_account_id;
         match action {
             UiAction::OpenExplorer(id) | UiAction::ExplorerSelectAccount(id) => {
@@ -167,7 +152,12 @@ impl ControlCenterApp {
                     self.switch_explorer_scope(aid, scope);
                 }
             }
-            UiAction::CloseExplorer => self.explorer.open = false,
+            UiAction::CloseExplorer => {
+                self.explorer.open = false;
+                self.explorer.modal = None;
+                self.explorer.cancel_collaboration_link_copy();
+                self.explorer.favorite_open_request = None;
+            }
             UiAction::ExplorerSetViewMode(mode) => self.explorer.view_mode = mode,
             UiAction::ExplorerToggleSort(col) => {
                 if let Some(s) = self.explorer.active_session_mut() {
@@ -225,6 +215,7 @@ impl ControlCenterApp {
                 }
             }
             UiAction::ExplorerRefresh => {
+                self.reload_inspector();
                 if let Some(aid) = acct_id {
                     self.invalidate_account_folder_cache(aid);
                     let fid = self.explorer.current_folder_id(aid);
@@ -280,6 +271,7 @@ impl ControlCenterApp {
                     self.spawn_explorer_stream_url(aid, nid);
                 }
             }
+            UiAction::ExplorerCollaboration(action) => self.handle_collaboration(action),
             op @ (UiAction::ExplorerStartRename(_)
             | UiAction::ExplorerSaveRename
             | UiAction::ExplorerRequestDelete(_)

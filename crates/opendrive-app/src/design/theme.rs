@@ -239,7 +239,7 @@ pub fn apply_studio_theme(ctx: &egui::Context, mode: ThemeMode) {
     ctx.set_visuals_of(egui_theme, visuals.clone());
     ctx.set_visuals(visuals);
 
-    crate::design::theme_fonts::apply_ui_font(ctx, None, None);
+    crate::design::theme_fonts::apply_ui_font(ctx, None, None, opendrive_core::UiLanguage::English);
     ctx.global_style_mut(|style| {
         style.spacing.item_spacing = egui::vec2(8.0, 8.0);
         style.spacing.button_padding = egui::vec2(12.0, 6.0);

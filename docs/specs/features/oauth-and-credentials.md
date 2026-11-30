@@ -6,14 +6,14 @@ kind: "feature"
 status: "verified"
 summary: "Google OAuth 2.0 PKCE loopback auth, Service Account JSON RS256 JWT bearer exchange, SecretStore abstraction (OsKeyringStore and MemorySecretStore), and integration tests."
 tags: ["auth", "oauth2", "pkce", "loopback", "keyring", "secret-store", "service-account", "google-drive"]
-source_paths: ["crates/opendrive-auth/src/keyring.rs", "crates/opendrive-auth/src/lib.rs", "crates/opendrive-auth/src/loopback.rs", "crates/opendrive-auth/src/pkce.rs", "crates/opendrive-auth/src/secret_store.rs", "crates/opendrive-auth/src/service_account.rs", "crates/opendrive-auth/src/vault.rs", "crates/opendrive-auth/tests/auth_coverage_tests.rs", "crates/opendrive-auth/tests/auth_tests.rs", "crates/opendrive-auth/tests/vault_tests.rs"]
+source_paths: ["crates/opendrive-app/src/runtime/auth_runner/activity.rs", "crates/opendrive-app/src/runtime/auth_runner/browser.rs", "crates/opendrive-app/src/runtime/mount_manager/token_refresh.rs", "crates/opendrive-app/tests/explorer_inspector_tests.rs", "crates/opendrive-app/tests/support/activity_token.rs", "crates/opendrive-auth/src/keyring.rs", "crates/opendrive-auth/src/lib.rs", "crates/opendrive-auth/src/loopback.rs", "crates/opendrive-auth/src/oauth_client.rs", "crates/opendrive-auth/src/pkce.rs", "crates/opendrive-auth/src/secret_store.rs", "crates/opendrive-auth/src/service_account.rs", "crates/opendrive-auth/src/vault.rs", "crates/opendrive-auth/src/windows_keyring.rs", "crates/opendrive-auth/tests/auth_coverage_tests.rs", "crates/opendrive-auth/tests/auth_tests.rs", "crates/opendrive-auth/tests/vault_tests.rs"]
 related_specs: ["architecture.workspace-overview", "feature.drive-v3-client", "interface.cli-http-bridge", "feature.control-center-ui"]
-last_doc_update_at: "2026-11-26T07:07:19Z"
-last_verified_at: "2026-11-26T17:06:00Z"
-last_verified_code_commit: "91d18b7a858b4edc92690c91562150ceb6622d5a"
-last_source_change_commit: "600d2df0ad0c4d97420d87fa94048e4eac1b8129"
-last_source_change_at: "2026-11-26T14:29:37+07:00"
-source_fingerprint: "sha256:14d27b50ecec0caecc7905cfd7cc3a6d07393766da33071e772a2e5650c534c1"
+last_doc_update_at: "2026-11-30T05:55:01.765Z"
+last_verified_at: "2026-11-30T05:55:01.765Z"
+last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
+last_source_change_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
+last_source_change_at: "2026-11-29T14:39:59+07:00"
+source_fingerprint: "sha256:4530043655360fd43622178a8ec60c6b1db957c1012286008bf051e583d50aa8"
 ---
 
 # OAuth 2.0 PKCE loopback authentication, Service Account JWT, and SecretStore
@@ -36,7 +36,7 @@ Out of scope: persisting public `Account` or `CredentialSet` JSON metadata (`ope
 - Query decoding converts `+` to space and `%XX` hex bytes via `u8::from_str_radix` (leaving invalid `%` sequences literal).
 - It sends an `HTTP/1.1 200 OK` HTML response via `render_callback_html(err_detail)` rendered in the centered Light Neo-Brutalist palette (`#d6d4f0` dot-matrix backdrop, `#f8fafc` card, `#1c1e24` ink border, enlarged `76x76` / `42x42` checkmark or warning icon, without any redundant status pill) only marking success when `code` is present, `state == expected_state`, and `error` is absent (otherwise rendering distinct safe messages for denial/cancellation, missing authorization code, or state mismatch), then flushes/shuts down cleanly before returning `LoopbackError::BadRequest` / `LoopbackError::Io` on failures.
 
-### Authorization and token exchange (`lib.rs`)
+### Authorization and token exchange (`oauth_client.rs`, `lib.rs`)
 - `AuthClient::new(client_id, client_secret)` targets Google endpoints `AUTH_URL` (`https://accounts.google.com/o/oauth2/v2/auth`) and `TOKEN_URL` (`https://oauth2.googleapis.com/token`); `AuthClient::with_endpoints` allows custom test/mock URLs.
 - `authorization_url(redirect_uri, challenge, state, read_only)` selects scope `https://www.googleapis.com/auth/drive.readonly` when `read_only` is true or `https://www.googleapis.com/auth/drive` otherwise, with `response_type=code`, `access_type=offline`, `prompt=consent`, `code_challenge_method=S256`.
 - `authorize(read_only)` binds loopback, opens the authorization URL in the system browser via `open::that`, waits up to 180 seconds for the redirect, and exchanges the code for `(access_token, refresh_token)`.
@@ -59,7 +59,8 @@ Out of scope: persisting public `Account` or `CredentialSet` JSON metadata (`ope
   - Refresh tokens: `"acct/{account_id}/refresh_token"` (`store_refresh_token`, `load_refresh_token`, `delete_refresh_token` via `set_password`/`get_password`).
   - OAuth client secrets: `"cred/{cred_id}/secret"` (`store_client_secret`, `load_client_secret` via `set_password`/`get_password`).
   - Service Account JSON: `"acct/{account_id}/service_account_json"` (`store_service_account_json` compacts valid JSON via `serde_json` and stores UTF-8 bytes with `Entry::set_secret` so typical 2048-bit keys stay within Windows Credential Manager's 2560-byte `CRED_MAX_CREDENTIAL_BLOB_SIZE` limit instead of UTF-16LE doubling via `set_password`; `load_service_account_json` reads `Entry::get_secret` with `get_password` fallback).
-- `keyring::Error::NoEntry` maps to `Ok(None)` on load and `Ok(())` on delete; other keyring failures map to `AuthError::Keychain(String)`.
+- `keyring::Error::NoEntry` maps to `Ok(None)` on load and `Ok(())` on delete. Other keyring failures map to `AuthError::Keychain(String)`.
+- The Windows full uninstall uses `remove_opendrive_credentials` to enumerate generic Credential Manager entries and remove exact OpenDrive target families even if the account metadata is gone. It requires the `.opendrive` suffix, a valid UUID, and one of the three credential kinds above. Other credential types and names are preserved.
 
 ### Password-Encrypted Cross-Machine Credential Vault (`vault.rs`)
 - `validate_vault_password(password)` requires `password.chars().count() > 8` (`9+` chars) with at least one uppercase letter, one lowercase letter, one ASCII digit, and one non-whitespace symbol.
@@ -70,8 +71,15 @@ Out of scope: persisting public `Account` or `CredentialSet` JSON metadata (`ope
 1. **Browser OAuth PKCE**: Caller generates PKCE + state (`generate_pkce`, `random_state`), binds `bind_loopback()`, builds `authorization_url`, opens browser or copies URL, waits via `wait_for_redirect(..., 180)`, calls `exchange_code`, and stores secrets via `SecretStore`.
 2. **Service Account (No Login)**: Caller parses raw JSON or `.json` file via `ServiceAccountKey::from_json_or_path`, calls `fetch_access_token(read_only)` (which signs an RS256 JWT locally and exchanges it at `token_uri`), and persists raw JSON via `SecretStore::store_service_account_json`.
 
+### Optional Drive Activity authorization
+- OpenDrive requests `drive.activity.readonly` for an account when the user explicitly enables Activity. Ordinary sign-in uses the existing Drive scope. Later re-authentication and service-account refreshes preserve the opted-in access.
+- The Activity OAuth flow verifies the granted scopes, the selected account's identity and access mode, and the OAuth client ID before replacing its refresh token. If saving the Activity preference fails, the app attempts to restore the previous refresh token. The Google Cloud project must have Drive Activity API enabled.
+
 ## Code map
-- `crates/opendrive-auth/src/lib.rs` — Re-exports, `AuthError`, `AuthClient`, `scope_for_access`, `post_token_form`, `is_credential_rejection_error`, `authorization_url`, `authorize`, `exchange_code`, `refresh`.
+- `crates/opendrive-auth/src/lib.rs` — Re-exports, `AuthError`, `scope_for_access`, `post_token_form`, and `is_credential_rejection_error`.
+- `crates/opendrive-auth/src/oauth_client.rs` — `AuthClient` and browser authorization, scope construction, token exchange, and refresh.
+- `crates/opendrive-auth/src/windows_keyring.rs` — Native Windows enumeration and cleanup for exact OpenDrive-owned credential targets.
+- `crates/opendrive-app/src/runtime/auth_runner/{activity,browser}.rs` — Activity upgrade identity and scope checks, persistence, and refresh-token rollback.
 - `crates/opendrive-auth/src/pkce.rs` — `PkceError`, `PkcePair`, `generate_pkce`, `random_state`, and 1 unit test.
 - `crates/opendrive-auth/src/loopback.rs` — `LoopbackError`, `RedirectParams`, `bind_loopback`, `wait_for_redirect`, `render_callback_html`, `urlencoding_decode`, and 5 unit tests.
 - `crates/opendrive-auth/src/secret_store.rs` — `SecretStore` trait (`delete_account_secrets`) and `MemorySecretStore`.
@@ -83,7 +91,8 @@ Out of scope: persisting public `Account` or `CredentialSet` JSON metadata (`ope
 ## Verification
 Verified in `opendrive-auth` (`cargo test -p opendrive-auth --locked`):
 - `crates/opendrive-auth/tests/{auth_tests,auth_coverage_tests,vault_tests}.rs` and unit tests in `crates/opendrive-auth/src/{lib,loopback,pkce,service_account}.rs` pass.
-- Gap: live OS keyring daemon round-trips in `OsKeyringStore` (`keyring.rs`) and real Google OAuth/token cloud endpoints are not exercised by unit tests.
+- The Windows Credential Manager cleanup tests use isolated fixtures to verify eligible target names and retry after a deletion error. The default test gate leaves the user's live credentials alone.
+- The Activity upgrade fixtures verify that invalid scopes, account mismatches, and settings-save errors preserve the original grant. Live Google OAuth/token endpoints remain outside the fixture coverage.
 - Note on `AuthError::StateMismatch`: `AuthError` defines a `StateMismatch` variant, while `wait_for_redirect` currently returns `LoopbackError::BadRequest` on state mismatch (propagated as `AuthError::Loopback(LoopbackError::BadRequest)`).
 
 ## Related documentation

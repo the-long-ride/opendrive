@@ -10,21 +10,9 @@ use opendrive_core::{Account, AccountStatus, Settings};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
-fn push_shape_texts(shape: &Shape, out: &mut Vec<String>) {
-    match shape {
-        Shape::Text(ts) => out.push(ts.galley.text().to_owned()),
-        Shape::Vec(v) => v.iter().for_each(|s| push_shape_texts(s, out)),
-        _ => {}
-    }
-}
-
-fn collect_texts(shapes: &[egui::epaint::ClippedShape]) -> Vec<String> {
-    let mut out = Vec::new();
-    shapes
-        .iter()
-        .for_each(|cs| push_shape_texts(&cs.shape, &mut out));
-    out
-}
+#[path = "support/settings_scroll.rs"]
+mod settings_scroll;
+use settings_scroll::collect_texts;
 
 fn run_shapes(
     ctx: &egui::Context,
@@ -130,8 +118,7 @@ fn modals_layout_subtitle_removal_and_titlebar_bottom_work() {
         let texts = run_size(&ctx, size, &mut app);
         assert!(texts.iter().any(|t| t == "OpenDrive Settings"));
         if size.y >= 700.0 {
-            assert!(texts.iter().any(|t| t == "Bandwidth"));
-            assert!(texts.iter().any(|t| t == "Cache Limit"));
+            settings_scroll::assert_bandwidth_and_cache_are_scrollable(&ctx, &mut app, size);
         }
         assert!(!texts
             .iter()

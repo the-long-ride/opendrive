@@ -3,6 +3,7 @@
 use super::{GOOGLE_DRIVE_API_BASE, GOOGLE_DRIVE_UPLOAD_BASE};
 use crate::runtime::release_check::GITHUB_LATEST_RELEASE_URL;
 use opendrive_auth::{AUTH_URL, TOKEN_URL};
+use opendrive_drive::DriveClient;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -17,6 +18,7 @@ pub struct AuthEndpoints {
     pub token_url: String,
     pub drive_api_base: String,
     pub drive_upload_base: String,
+    pub drive_activity_endpoint: Option<String>,
     pub redirect_timeout_secs: u64,
     pub browser_opener: BrowserOpener,
     pub folder_opener: BrowserOpener,
@@ -31,6 +33,17 @@ pub struct AuthEndpoints {
     pub google_fonts_css_base: String,
 }
 
+impl AuthEndpoints {
+    pub(super) fn drive_client(&self, token: String) -> DriveClient {
+        let drive =
+            DriveClient::with_base_urls(token, &self.drive_api_base, &self.drive_upload_base);
+        match &self.drive_activity_endpoint {
+            Some(endpoint) => drive.with_activity_endpoint(endpoint),
+            None => drive,
+        }
+    }
+}
+
 impl Default for AuthEndpoints {
     fn default() -> Self {
         Self {
@@ -38,6 +51,7 @@ impl Default for AuthEndpoints {
             token_url: TOKEN_URL.to_string(),
             drive_api_base: GOOGLE_DRIVE_API_BASE.to_string(),
             drive_upload_base: GOOGLE_DRIVE_UPLOAD_BASE.to_string(),
+            drive_activity_endpoint: None,
             redirect_timeout_secs: 180,
             browser_opener: Arc::new(|url| {
                 opendrive_platform::open_path(url).map_err(|e| e.to_string())

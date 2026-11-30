@@ -6,14 +6,14 @@ kind: "interface"
 status: "verified"
 summary: "Structured OD-* diagnostic error/warning code catalog in opendrive-core paired with credential-masked AppLogHub capture for Terminal Log, App Logs, and AI support reference."
 tags: ["error-codes", "logging", "diagnostics", "masking", "llm"]
-source_paths: ["crates/opendrive-app/src/runtime/app_logs.rs", "crates/opendrive-app/src/runtime/log_mask.rs", "crates/opendrive-app/tests/diagnostics_and_logging_tests.rs", "crates/opendrive-core/src/error_codes.rs"]
+source_paths: ["crates/opendrive-app/src/runtime/app_logs.rs", "crates/opendrive-app/src/runtime/log_mask.rs", "crates/opendrive-app/src/runtime/mcp/server.rs", "crates/opendrive-app/src/runtime/mcp/tools_tests.rs", "crates/opendrive-app/tests/diagnostics_and_logging_tests.rs", "crates/opendrive-app/tests/terminal_and_logs_cov_tests.rs", "crates/opendrive-core/src/error_codes.rs", "llm.txt", "scripts/test/release-packaging.test.mjs"]
 related_specs: ["architecture.workspace-overview", "feature.control-center-ui", "interface.cli-http-bridge"]
-last_doc_update_at: "2026-11-27T02:21:00Z"
-last_verified_at: "2026-11-27T02:21:00Z"
-last_verified_code_commit: "91d18b7a858b4edc92690c91562150ceb6622d5a"
-last_source_change_commit: "unavailable"
-last_source_change_at: "2026-11-26T17:06:00Z"
-source_fingerprint: "sha256:15b90e5d3e0c47dc340ccc11512df66e5f82c039e01c1edd95736a1dcdff25cd"
+last_doc_update_at: "2026-11-30T05:55:01.765Z"
+last_verified_at: "2026-11-30T05:55:01.765Z"
+last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
+last_source_change_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
+last_source_change_at: "2026-11-29T14:39:59+07:00"
+source_fingerprint: "sha256:c43817d1afb075b6f4cd4824b0329324700147c563d387e4e0f121a6fe1035e8"
 ---
 # OpenDrive Error and Warning Codes
 
@@ -21,7 +21,7 @@ source_fingerprint: "sha256:15b90e5d3e0c47dc340ccc11512df66e5f82c039e01c1edd9573
 Defines OpenDrive's structured `OD-*` error and warning catalog paired with automatic credential masking (`mask_sensitive_text`) and bounded in-memory log capture (`AppLogHub`) for the desktop **Terminal -> App Logs** view and root `llm.txt` AI troubleshooting workflows.
 
 ## Observable behavior
-Every `WARN` and `ERROR` event recorded in OpenDrive's in-app **Terminal -> App Logs** view carries a structured `OD-*` diagnostic code paired with its masked message so users and AI assistants can diagnose issues quickly. Inferring `OD-*` runs against the unmasked event text while only the masked message is retained.
+**Terminal → App Logs** pairs captured warnings and errors with a masked message. The logger uses an explicit diagnostic code when supplied and otherwise infers one from the original warning or error. The log buffer retains the masked message. MCP's separate `diagnostics` tool returns only the version and aggregate sync counters.
 
 > All OAuth secrets (`GOCSPX-*`), tokens (`ya29.*`, `1//*`, `Bearer ...`/`BEARER ...`), Service Account private keys, vault passwords, query `code=...` parameters (preserving 3-digit HTTP status codes such as `code=403`), and full OAuth Client ID prefixes are masked before being stored in the log buffer.
 
@@ -77,7 +77,8 @@ Every `WARN` and `ERROR` event recorded in OpenDrive's in-app **Terminal -> App 
 | `OD-FONT-002` | WARN | Font download or persistence failed | Check network access to `fonts.googleapis.com` or browse for a local font file instead. |
 
 ## Code map
-- `crates/opendrive-core/src/error_codes.rs` — `LogSeverity`, `DiagnosticSpec`, `DIAGNOSTIC_CODES`, `lookup_diagnostic`, `infer_diagnostic_code`.
+- `crates/opendrive-app/src/runtime/mcp/server.rs` — `diagnostics` projects the version and aggregate counters without returning log entries.
+- `crates/opendrive-core/src/error_codes.rs` — `LogSeverity`, `DiagnosticCode`, `DIAGNOSTIC_CODES`, `lookup_diagnostic`, `infer_diagnostic_code`.
 - `crates/opendrive-app/src/runtime/log_mask.rs` — `mask_sensitive_text` (PEM blocks, `GOCSPX-`/`ya29.`/`1//`/`Bearer `, Client ID suffixes, key/value & JSON fields with escaped-quote and HTTP `code=NNN` handling).
 - `crates/opendrive-app/src/runtime/app_logs.rs` — `AppLogEntry`, `AppLogHub` (1000-entry ring buffer), `AppLogTracingLayer`, `init_app_logging`, `format_terminal_text`, `format_app_logs_text`.
 - `crates/opendrive-app/tests/diagnostics_and_logging_tests.rs` — Unit/integration tests verifying all `OD-*` codes, inference, masking, ring eviction, and `AppLogTracingLayer`.

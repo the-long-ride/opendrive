@@ -51,7 +51,9 @@ async fn replica_upload_recursive_existing_folder_and_flush() {
     let fld = "application/vnd.google-apps.folder";
     drive.add_file(ffile("d-ex", "Existing", fld, "root", b""));
 
-    let eng = SyncEngine::new(Store::open_in_memory().unwrap());
+    let eng = SyncEngine::new(Store::open_in_memory().unwrap())
+        .with_staging_dir(base.join("staging"))
+        .unwrap();
     let acct = Uuid::new_v4();
     eng.set_drive_client(acct, client);
     let root = eng.seed_root_account(acct, "Root").unwrap();
@@ -76,6 +78,8 @@ async fn replica_upload_recursive_existing_folder_and_flush() {
         .unwrap();
     eng.write(created.id, 0, b"queued").await.unwrap();
     assert_eq!(eng.flush_account_uploads(acct).await.unwrap(), 2);
+    let stored = eng.get_node(created.id).unwrap().unwrap();
+    assert_eq!(drive.get_file(&stored.drive_id).unwrap().content, b"queued");
 
     handle.abort();
     let _ = fs::remove_dir_all(&base);

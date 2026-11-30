@@ -1,5 +1,6 @@
 //! Neo-Cel status/error notice banner and main Bento workspace container.
 
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{paint_icon, pill_button, ButtonVariant, IconKind};
 use crate::desktop::bento::{paint_bento_dots, render_bento_overview};
@@ -114,7 +115,8 @@ pub fn render_workspace_panel(
                             |ui| {
                                 ui.set_min_width(content_w);
                                 ui.set_max_width(content_w);
-                                render_bento_overview(ui, pal, &app.state, actions);
+                                let rates = app.bridge.engine().transfer_rates();
+                                render_bento_overview(ui, pal, &app.state, rates, actions);
                                 ui.add_space(16.0);
                                 render_accounts_ledger(
                                     ui,
@@ -162,6 +164,7 @@ pub fn render_notice_toast(
     let Some(notice) = notice else {
         return;
     };
+    let retry = translate(language(ctx), "Retry");
     let (bg, border, fg, icon) = match notice.tone {
         NoticeTone::Ok => (pal.ok_tint, pal.ok_fg, pal.ok_fg, IconKind::Check),
         NoticeTone::Error => (
@@ -204,7 +207,7 @@ pub fn render_notice_toast(
                                 ui,
                                 pal,
                                 Some(IconKind::Refresh),
-                                "Retry",
+                                retry,
                                 ButtonVariant::Default,
                                 true,
                                 true,

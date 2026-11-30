@@ -1,0 +1,118 @@
+App language	Ngôn ngữ ứng dụng	Idioma de la aplicación	应用语言	アプリの言語	앱 언어	Язык приложения
+Close	Đóng	Cerrar	关闭	閉じる	닫기	Закрыть
+Add	Thêm	Añadir	添加	追加	추가	Добавить
+Edit	Sửa	Editar	编辑	編集	편집	Изменить
+OpenDrive Settings	Cài đặt OpenDrive	Ajustes de OpenDrive	OpenDrive 设置	OpenDrive の設定	OpenDrive 설정	Настройки OpenDrive
+Configure startup, virtual drive mapping, cache/bandwidth, fonts, open rules, and backups.	Cài đặt khởi động, ổ đĩa ảo, bộ nhớ đệm, băng thông, phông chữ, quy tắc mở tệp và bản sao lưu.	Configura el inicio, la unidad virtual, la caché, el ancho de banda, las fuentes, las reglas y las copias de seguridad.	配置启动、虚拟驱动器、缓存、带宽、字体、打开规则和备份。	起動、仮想ドライブ、キャッシュ、帯域幅、フォント、ファイルを開くルール、バックアップを設定します。	시작, 가상 드라이브, 캐시, 대역폭, 글꼴, 파일 열기 규칙 및 백업을 설정합니다.	Настройте запуск, виртуальный диск, кэш, пропускную способность, шрифты, правила открытия и резервное копирование.
+Purge Unpinned Cache	Xóa bộ nhớ đệm chưa ghim	Vaciar caché no fijada	清除未固定的缓存	固定されていないキャッシュを削除	고정하지 않은 캐시 지우기	Очистить незакреплённый кэш
+Done	Xong	Listo	完成	完了	완료	Готово
+Autostart on Login	Tự khởi động khi đăng nhập	Iniciar al iniciar sesión	登录时自动启动	ログイン時に自動起動	로그인 시 자동 시작	Автозапуск при входе
+Launch OpenDrive automatically when signing in	Tự động mở OpenDrive khi đăng nhập	Abre OpenDrive automáticamente al iniciar sesión	登录后自动打开 OpenDrive	ログインすると OpenDrive を自動的に起動します	로그인하면 OpenDrive가 자동으로 실행됩니다	Открывать OpenDrive автоматически при входе
+Show OpenDrive in This PC	Hiện OpenDrive trong This PC	Mostrar OpenDrive en Este equipo	在“此电脑”中显示 OpenDrive	「PC」に OpenDrive を表示	내 PC에 OpenDrive 표시	Показывать OpenDrive в разделе «Этот компьютер»
+Show {path} with OpenDrive logo and cloud quota under This PC → Devices and drives	Hiện {path} cùng biểu tượng và dung lượng OpenDrive trong This PC → Devices and drives	Muestra {path} con el icono de OpenDrive y la cuota en Este equipo → Dispositivos y unidades	在“此电脑 → 设备和驱动器”中显示 {path}、OpenDrive 图标和云端配额	「PC → デバイスとドライブ」に {path}、OpenDrive のアイコン、クラウド容量を表示します	내 PC → 장치 및 드라이브에 {path}, OpenDrive 아이콘, 클라우드 용량을 표시합니다	Показывать {path}, значок OpenDrive и облачную квоту в разделе «Этот компьютер → Устройства и диски»
+Windows only — shows OpenDrive with cloud quota under This PC → Devices and drives	Chỉ trên Windows. Hiện OpenDrive và dung lượng trong This PC → Devices and drives	Solo Windows. Muestra OpenDrive y la cuota en Este equipo → Dispositivos y unidades	仅限 Windows。在“此电脑 → 设备和驱动器”中显示 OpenDrive 和云端配额	Windows 専用です。「PC → デバイスとドライブ」に OpenDrive とクラウド容量を表示します	Windows 전용입니다. 내 PC → 장치 및 드라이브에 OpenDrive와 클라우드 용량을 표시합니다	Только Windows. Показывает OpenDrive и облачную квоту в разделе «Этот компьютер → Устройства и диски»
+Export Google Docs as Office Files	Xuất tài liệu Google thành tệp Office	Exportar documentos de Google como archivos de Office	将 Google 文档导出为 Office 文件	Google ドキュメントを Office ファイルにエクスポート	Google 문서를 Office 파일로 내보내기	Экспортировать документы Google в файлы Office
+Save Docs, Sheets, and Slides locally instead of .gdoc web links	Lưu tài liệu, bảng tính và bản trình bày trên máy thay cho liên kết .gdoc	Guarda documentos, hojas y presentaciones en el equipo en lugar de enlaces .gdoc	将文档、表格和演示文稿保存到本地，而不是保存 .gdoc 网页链接	ドキュメント、スプレッドシート、スライドを .gdoc リンクの代わりにローカルに保存します	문서, 스프레드시트, 프레젠테이션을 .gdoc 웹 링크 대신 로컬에 저장합니다	Сохранять документы, таблицы и презентации локально вместо веб-ссылок .gdoc
+Cache Explorer Folder Paths	Lưu đường dẫn thư mục vào bộ nhớ đệm	Guardar rutas de carpetas en caché	缓存资源管理器文件夹路径	エクスプローラーのフォルダーパスをキャッシュ	탐색기 폴더 경로 캐시	Кэшировать пути к папкам
+Keep visited folders cached when navigating back and forth until you update or refresh	Giữ các thư mục đã mở trong bộ nhớ đệm đến khi cập nhật hoặc làm mới	Conserva en caché las carpetas visitadas hasta que se actualicen	保留访问过的文件夹缓存，直到更新或刷新	更新または再読み込みするまで、開いたフォルダーをキャッシュします	업데이트하거나 새로 고칠 때까지 방문한 폴더를 캐시에 유지합니다	Хранить открытые папки в кэше до обновления
+Check for GitHub Releases	Kiểm tra bản phát hành trên GitHub	Buscar versiones en GitHub	检查 GitHub 版本	GitHub のリリースを確認	GitHub 릴리스 확인	Проверять релизы на GitHub
+Notify when a newer release is published (off by default)	Thông báo khi có bản phát hành mới (mặc định tắt)	Avisa cuando se publique una versión nueva (desactivado por defecto)	有新版本时通知（默认关闭）	新しいリリースを通知します（既定ではオフ）	새 릴리스가 게시되면 알립니다(기본값은 꺼짐)	Уведомлять о новых версиях (по умолчанию выключено)
+Checking...	Đang kiểm tra…	Buscando…	正在检查…	確認中…	확인 중…	Проверка…
+Check Now	Kiểm tra ngay	Buscar ahora	立即检查	今すぐ確認	지금 확인	Проверить сейчас
+Show Explorer Details Panel	Hiện bảng chi tiết trong Trình khám phá	Mostrar panel de detalles del explorador	显示资源管理器详细信息面板	エクスプローラーの詳細パネルを表示	탐색기 세부 정보 패널 표시	Показывать панель сведений
+Show the selected item's preview, metadata, and recent activity	Hiện bản xem trước, thông tin và hoạt động gần đây của mục đã chọn	Muestra la vista previa, los metadatos y la actividad reciente del elemento seleccionado	显示所选项目的预览、元数据和近期活动	選択した項目のプレビュー、メタデータ、最近のアクティビティを表示します	선택한 항목의 미리 보기, 메타데이터 및 최근 활동을 표시합니다	Показывать предпросмотр, метаданные и недавние действия выбранного элемента
+Google Cloud Console Setup Guide	Hướng dẫn thiết lập Google Cloud Console	Guía de configuración de Google Cloud Console	Google Cloud Console 设置指南	Google Cloud Console 設定ガイド	Google Cloud Console 설정 가이드	Руководство по настройке Google Cloud Console
+Click any section to expand or collapse. Highlighted badges mark Google Cloud Console UI labels.	Bấm vào mục để mở hoặc thu gọn. Phần được tô sáng là nhãn trong Google Cloud Console.	Pulsa una sección para expandirla o contraerla. Las etiquetas resaltadas pertenecen a Google Cloud Console.	点击可展开或收起各节。高亮内容为 Google Cloud Console 界面标签。	セクションをクリックして開閉します。強調表示は Google Cloud Console の画面ラベルです。	섹션을 클릭하여 펼치거나 접을 수 있습니다. 강조 표시는 Google Cloud Console의 화면 이름입니다.	Нажмите на раздел, чтобы раскрыть или свернуть его. Выделенные названия взяты из интерфейса Google Cloud Console.
+Option A — Browser Sign-In (OAuth 2.0 Desktop App)	Cách A — Đăng nhập qua trình duyệt (Ứng dụng máy tính OAuth 2.0)	Opción A — Inicio de sesión en el navegador (aplicación de escritorio OAuth 2.0)	方案 A — 浏览器登录（OAuth 2.0 桌面应用）	方法 A — ブラウザでログイン（OAuth 2.0 デスクトップアプリ）	옵션 A — 브라우저 로그인(OAuth 2.0 데스크톱 앱)	Вариант А — вход через браузер (настольное приложение OAuth 2.0)
+Recommended for personal & Google Workspace Drive	Khuyên dùng cho Drive cá nhân và Google Workspace	Recomendado para Drive personal y de Google Workspace	推荐用于个人云端硬盘和 Google Workspace	個人用と Google Workspace のドライブに推奨	개인 및 Google Workspace Drive에 권장	Рекомендуется для личного Диска и Google Workspace
+Option B — Service Account JSON (No-Login Mode)	Cách B — JSON tài khoản dịch vụ (Không cần đăng nhập)	Opción B — JSON de cuenta de servicio (sin inicio de sesión)	方案 B — 服务账号 JSON（免登录）	方法 B — サービスアカウント JSON（ログイン不要）	옵션 B — 서비스 계정 JSON(로그인 불필요)	Вариант Б — JSON сервисного аккаунта (без входа)
+Shared Drives & headless automation	Bộ nhớ dùng chung và tự động hóa không giao diện	Unidades compartidas y automatización sin interfaz	共享云端硬盘和无界面自动化	共有ドライブと画面を使わない自動化	공유 드라이브 및 헤드리스 자동화	Общие диски и автоматизация без интерфейса
+Quick Troubleshooting	Khắc phục sự cố nhanh	Solución rápida de problemas	快速排查问题	トラブルシューティング	빠른 문제 해결	Устранение неполадок
+Open Google Cloud Console	Mở Google Cloud Console	Abrir Google Cloud Console	打开 Google Cloud Console	Google Cloud Console を開く	Google Cloud Console 열기	Открыть Google Cloud Console
+Copy Console Link	Sao chép liên kết Console	Copiar enlace de la consola	复制控制台链接	コンソールのリンクをコピー	콘솔 링크 복사	Скопировать ссылку на консоль
+Google Cloud Console link copied	Đã sao chép liên kết Google Cloud Console	Enlace de Google Cloud Console copiado	已复制 Google Cloud Console 链接	Google Cloud Console のリンクをコピーしました	Google Cloud Console 링크를 복사했습니다	Ссылка на Google Cloud Console скопирована
+Open Changelog on GitHub	Mở nhật ký thay đổi trên GitHub	Abrir el historial de cambios en GitHub	在 GitHub 上打开更新日志	GitHub の変更履歴を開く	GitHub에서 변경 내역 열기	Открыть список изменений на GitHub
+Bandwidth	Băng thông	Ancho de banda	带宽	帯域幅	대역폭	Пропускная способность
+Cache Limit	Giới hạn bộ nhớ đệm	Límite de caché	缓存上限	キャッシュの上限	캐시 한도	Лимит кэша
+Encrypted Credential Backup (.odcred)	Sao lưu thông tin xác thực được mã hóa (.odcred)	Copia cifrada de credenciales (.odcred)	加密凭据备份 (.odcred)	認証情報の暗号化バックアップ (.odcred)	암호화된 자격 증명 백업 (.odcred)	Зашифрованная резервная копия учётных данных (.odcred)
+Export or import accounts & secrets across machines (9+ chars: uppercase, lowercase, number, symbol).	Xuất hoặc nhập tài khoản và thông tin bí mật giữa các máy. Mật khẩu có ít nhất 9 ký tự, gồm chữ hoa, chữ thường, số và ký hiệu.	Exporta o importa cuentas y secretos entre equipos. Usa al menos 9 caracteres con mayúsculas, minúsculas, números y símbolos.	在设备之间导入或导出账号及密钥。密码至少 9 个字符，包含大小写字母、数字和符号。	端末間でアカウントとシークレットを入出力します。パスワードは英大文字、小文字、数字、記号を含む 9 文字以上です。	기기 간에 계정과 비밀 정보를 가져오거나 내보냅니다. 암호는 대문자, 소문자, 숫자, 기호를 포함해 9자 이상이어야 합니다.	Переносите аккаунты и секреты между компьютерами. Пароль должен содержать не менее 9 символов, включая прописные и строчные буквы, цифры и специальные символы.
+Vault Password	Mật khẩu kho bảo mật	Contraseña de la bóveda	保险库密码	保管庫のパスワード	보관함 암호	Пароль хранилища
+Confirm Password (for Export)	Xác nhận mật khẩu (để xuất)	Confirmar contraseña (para exportar)	确认密码（导出用）	パスワードを確認（エクスポート用）	암호 확인(내보내기용)	Подтвердите пароль (для экспорта)
+Export (.odcred)	Xuất (.odcred)	Exportar (.odcred)	导出 (.odcred)	エクスポート (.odcred)	내보내기 (.odcred)	Экспорт (.odcred)
+Import (.odcred)	Nhập (.odcred)	Importar (.odcred)	导入 (.odcred)	インポート (.odcred)	가져오기 (.odcred)	Импорт (.odcred)
+Author:	Tác giả:	Autor:	作者：	作者：	작성자:	Автор:
+Star on GitHub	Gắn sao trên GitHub	Dar una estrella en GitHub	在 GitHub 上加星	GitHub でスターを付ける	GitHub에서 별표 추가	Поставить звезду на GitHub
+Donate	Ủng hộ	Donar	捐赠	寄付	후원	Поддержать
+UI Font	Phông chữ giao diện	Fuente de la interfaz	界面字体	画面のフォント	UI 글꼴	Шрифт интерфейса
+OpenDrive Default	Mặc định OpenDrive	Predeterminada de OpenDrive	OpenDrive 默认字体	OpenDrive の既定値	OpenDrive 기본값	Шрифт OpenDrive по умолчанию
+Active	Đang dùng	En uso	当前使用	使用中	사용 중	Используется
+Imported	Đã nhập	Importada	已导入	インポート済み	가져옴	Импортирован
+Reset Font	Đặt lại phông chữ	Restablecer fuente	重置字体	フォントをリセット	글꼴 초기화	Сбросить шрифт
+Choose a font that supports your language and makes the app easier to read.	Chọn phông chữ hỗ trợ ngôn ngữ của bạn để giao diện dễ đọc hơn.	Elige una fuente compatible con tu idioma para que la aplicación sea más fácil de leer.	选择支持你的语言的字体，提升文字显示效果。	お使いの言語に対応したフォントを選ぶと、アプリが読みやすくなります。	내 언어를 지원하는 읽기 편한 글꼴을 선택하세요.	Выберите шрифт, который поддерживает ваш язык и упрощает чтение текста в приложении.
+Search installed fonts...	Tìm phông chữ đã cài…	Buscar fuentes instaladas…	搜索已安装的字体…	インストール済みフォントを検索…	설치된 글꼴 검색…	Поиск установленных шрифтов…
+No matching fonts	Không tìm thấy phông chữ phù hợp	No hay fuentes coincidentes	没有匹配的字体	一致するフォントがありません	일치하는 글꼴 없음	Подходящих шрифтов нет
+Google Font, public https:// CDN URL, or .ttf/.otf path	Google Fonts, URL HTTPS công khai hoặc đường dẫn .ttf/.otf	Google Fonts, URL HTTPS pública o ruta .ttf/.otf	Google Fonts、公开 HTTPS 链接或 .ttf/.otf 路径	Google Fonts、公開 HTTPS URL、.ttf/.otf のパス	Google Fonts, 공개 HTTPS URL 또는 .ttf/.otf 경로	Google Fonts, публичная ссылка HTTPS или путь к .ttf/.otf
+Importing...	Đang nhập…	Importando…	正在导入…	インポート中…	가져오는 중…	Импорт…
+Import	Nhập	Importar	导入	インポート	가져오기	Импорт
+Browse	Duyệt	Examinar	浏览	参照	찾아보기	Обзор
+Note: Google Fonts and CDN URLs use your internet connection to download and import the font (public https:// links only, max 20 MiB).	Google Fonts và URL CDN cần kết nối mạng để tải phông chữ. Chỉ hỗ trợ HTTPS công khai, tối đa 20 MiB.	Google Fonts y las URL de CDN requieren Internet para descargar la fuente. Solo se admiten enlaces HTTPS públicos de hasta 20 MiB.	Google Fonts 和 CDN 链接需要联网下载字体。仅支持公开 HTTPS 链接，最大 20 MiB。	Google Fonts と CDN のフォントを取得するにはインターネット接続が必要です。公開 HTTPS、最大 20 MiB までです。	Google Fonts와 CDN 글꼴을 내려받으려면 인터넷에 연결해야 합니다. 공개 HTTPS 링크만 지원하며 최대 20 MiB입니다.	Для загрузки шрифтов из Google Fonts и CDN нужен интернет. Поддерживаются публичные ссылки HTTPS, не более 20 МиБ.
+Edit Open With Rule	Sửa quy tắc mở bằng	Editar regla de apertura	编辑打开方式规则	開くアプリのルールを編集	연결 앱 규칙 편집	Изменить правило открытия
+New Open With Rule	Quy tắc mở bằng mới	Nueva regla de apertura	新建打开方式规则	開くアプリのルールを追加	새 연결 앱 규칙	Новое правило открытия
+Extension / Group	Phần mở rộng / Nhóm	Extensión o grupo	扩展名或组	拡張子 / グループ	확장자 또는 그룹	Расширение или группа
+Application	Ứng dụng	Aplicación	应用程序	アプリ	앱	Приложение
+Open With Rules (Custom Format Apps)	Quy tắc mở bằng (Ứng dụng theo định dạng)	Reglas de apertura por formato	打开方式规则（按格式选择应用）	形式ごとに開くアプリのルール	형식별 연결 앱 규칙	Правила открытия файлов по формату
+Match extensions (mp4, mkv), groups (@video, @image, @pdf, @audio, @code, @archive), or *.	Dùng phần mở rộng (mp4, mkv), nhóm (@video, @image, @pdf, @audio, @code, @archive) hoặc *.	Usa extensiones (mp4, mkv), grupos (@video, @image, @pdf, @audio, @code, @archive) o *.	使用扩展名 (mp4, mkv)、分组 (@video, @image, @pdf, @audio, @code, @archive) 或 *。	拡張子 (mp4, mkv)、グループ (@video, @image, @pdf, @audio, @code, @archive)、または * を指定します。	확장자(mp4, mkv), 그룹(@video, @image, @pdf, @audio, @code, @archive) 또는 *를 입력합니다.	Укажите расширение (mp4, mkv), группу (@video, @image, @pdf, @audio, @code, @archive) или *.
+Search extension or app...	Tìm phần mở rộng hoặc ứng dụng…	Buscar extensión o aplicación…	搜索扩展名或应用…	拡張子またはアプリを検索…	확장자 또는 앱 검색…	Поиск расширения или приложения…
+Add a new Open With rule	Thêm quy tắc mở bằng mới	Añadir una regla de apertura	添加打开方式规则	開くアプリのルールを追加	새 연결 앱 규칙 추가	Добавить правило открытия
+No custom rules yet — system default launcher is used.	Chưa có quy tắc tùy chỉnh. Tệp mở bằng ứng dụng mặc định của hệ thống.	Aún no hay reglas personalizadas. Se usa la aplicación predeterminada del sistema.	暂无自定义规则，将使用系统默认应用。	カスタムルールがないため、システムの既定のアプリを使います。	사용자 지정 규칙이 없어 시스템 기본 앱으로 엽니다.	Пользовательских правил пока нет. Используется приложение по умолчанию.
+No matching rules found.	Không tìm thấy quy tắc phù hợp.	No se encontraron reglas coincidentes.	未找到匹配的规则。	一致するルールがありません。	일치하는 규칙이 없습니다.	Подходящих правил нет.
+Remove this Open With rule	Xóa quy tắc mở bằng này	Eliminar esta regla de apertura	移除此打开方式规则	このルールを削除	이 연결 앱 규칙 제거	Удалить это правило открытия
+Edit this Open With rule	Sửa quy tắc mở bằng này	Editar esta regla de apertura	编辑此打开方式规则	このルールを編集	이 연결 앱 규칙 편집	Изменить это правило открытия
+AI Agent Setup	Thiết lập tác nhân AI	Configurar agentes de IA	AI 智能体设置	AI エージェントの設定	AI 에이전트 설정	Настройка ИИ-агентов
+MCP installs read-only. Restart your agent after changing setup, and close OpenDrive before starting standalone MCP.	MCP được cài ở chế độ chỉ đọc. Khởi động lại tác nhân sau khi thay đổi thiết lập và đóng OpenDrive trước khi chạy MCP độc lập.	MCP se instala en modo de solo lectura. Reinicia el agente tras cambiar la configuración y cierra OpenDrive antes de iniciar MCP en modo independiente.	MCP 默认以只读方式安装。更改设置后请重启智能体，独立启动 MCP 前请关闭 OpenDrive。	MCP は読み取り専用でインストールされます。設定変更後にエージェントを再起動し、単独で MCP を起動する前に OpenDrive を閉じてください。	MCP는 읽기 전용으로 설치됩니다. 설정을 바꾼 뒤 에이전트를 재시작하고, 독립 실행형 MCP를 시작하기 전에 OpenDrive를 닫으세요.	MCP устанавливается в режиме чтения. После изменений перезапустите агента. Перед отдельным запуском MCP закройте OpenDrive.
+Updating agent setup…	Đang cập nhật thiết lập tác nhân…	Actualizando la configuración del agente…	正在更新智能体设置…	エージェントの設定を更新中…	에이전트 설정 업데이트 중…	Обновление настроек агента…
+Checking installed agents…	Đang kiểm tra tác nhân đã cài…	Comprobando los agentes instalados…	正在检查已安装的智能体…	インストール済みエージェントを確認中…	설치된 에이전트 확인 중…	Поиск установленных агентов…
+Refresh agents	Làm mới danh sách tác nhân	Actualizar agentes	刷新智能体列表	エージェント一覧を更新	에이전트 목록 새로 고침	Обновить список агентов
+Uninstall MCP	Gỡ MCP	Desinstalar MCP	卸载 MCP	MCP をアンインストール	MCP 제거	Удалить MCP
+Uninstall Skill	Gỡ kỹ năng	Desinstalar habilidad	卸载技能	スキルをアンインストール	스킬 제거	Удалить навык
+Detected	Đã phát hiện	Detectado	已检测到	検出済み	감지됨	Обнаружен
+Not detected	Chưa phát hiện	No detectado	未检测到	未検出	감지되지 않음	Не обнаружен
+Install MCP	Cài MCP	Instalar MCP	安装 MCP	MCP をインストール	MCP 설치	Установить MCP
+Install Skill	Cài kỹ năng	Instalar habilidad	安装技能	スキルをインストール	스킬 설치	Установить навык
+Connect or enable a Drive account to install MCP.	Kết nối hoặc bật tài khoản Drive để cài MCP.	Conecta o activa una cuenta de Drive para instalar MCP.	连接或启用云端硬盘账号以安装 MCP。	MCP をインストールするにはドライブのアカウントを接続または有効にしてください。	MCP를 설치하려면 Drive 계정을 연결하거나 활성화하세요.	Подключите или включите аккаунт Диска, чтобы установить MCP.
+Drive account	Tài khoản Drive	Cuenta de Drive	云端硬盘账号	ドライブのアカウント	Drive 계정	Аккаунт Диска
+Select Drive account	Chọn tài khoản Drive	Seleccionar cuenta de Drive	选择云端硬盘账号	ドライブのアカウントを選択	Drive 계정 선택	Выбрать аккаунт Диска
+Choose an enabled Drive account to install MCP.	Chọn tài khoản Drive đang bật để cài MCP.	Elige una cuenta de Drive activa para instalar MCP.	选择已启用的云端硬盘账号以安装 MCP。	MCP をインストールするには有効なドライブのアカウントを選んでください。	MCP를 설치하려면 활성화된 Drive 계정을 선택하세요.	Выберите активный аккаунт Диска, чтобы установить MCP.
+MCP Account Access	Quyền truy cập tài khoản MCP	Acceso de MCP a las cuentas	MCP 账号访问权限	MCP のアカウントアクセス	MCP 계정 접근 권한	Доступ MCP к аккаунтам
+MCP sessions start read-only. Allow writes for an account so a session started with --write can modify its Drive.	Phiên MCP khởi động ở chế độ chỉ đọc. Cho phép ghi trên tài khoản để phiên chạy với --write có thể thay đổi Drive.	Las sesiones MCP empiezan en modo de solo lectura. Autoriza la escritura para que una sesión iniciada con --write pueda modificar Drive.	MCP 会话默认只读。允许账号写入后，使用 --write 启动的会话才能修改该云端硬盘。	MCP セッションは読み取り専用で起動します。アカウントへの書き込みを許可すると、--write で起動したセッションでドライブを変更できます。	MCP 세션은 읽기 전용으로 시작합니다. 계정의 쓰기를 허용하면 --write로 시작한 세션에서 Drive를 변경할 수 있습니다.	Сессии MCP запускаются в режиме чтения. Разрешите запись для аккаунта, чтобы сессия с параметром --write могла изменять Диск.
+Connect an account to configure MCP access.	Kết nối tài khoản để thiết lập quyền truy cập MCP.	Conecta una cuenta para configurar el acceso de MCP.	连接账号以配置 MCP 访问权限。	MCP アクセスを設定するにはアカウントを接続してください。	MCP 접근 권한을 설정하려면 계정을 연결하세요.	Подключите аккаунт, чтобы настроить доступ MCP.
+Account paused	Tài khoản đã tạm dừng	Cuenta pausada	账号已暂停	アカウントは一時停止中	계정 일시 중지됨	Аккаунт приостановлен
+Read-only account	Tài khoản chỉ đọc	Cuenta de solo lectura	只读账号	読み取り専用アカウント	읽기 전용 계정	Аккаунт только для чтения
+Writes allowed	Đã cho phép ghi	Escritura permitida	已允许写入	書き込みを許可済み	쓰기 허용됨	Запись разрешена
+Read-only	Chỉ đọc	Solo lectura	只读	読み取り専用	읽기 전용	Только чтение
+Revoke MCP write permission	Thu hồi quyền ghi MCP	Revocar permiso de escritura de MCP	撤销 MCP 写入权限	MCP の書き込み権限を取り消す	MCP 쓰기 권한 취소	Отозвать разрешение на запись для MCP
+Allow explicit MCP write sessions	Cho phép phiên MCP có yêu cầu ghi	Permitir sesiones MCP con escritura explícita	允许显式启用写入的 MCP 会话	明示的に書き込みを指定した MCP セッションを許可	명시적 쓰기 MCP 세션 허용	Разрешить запись для явно запущенных сессий MCP
+Writes require an enabled, writable Drive account	Cần tài khoản Drive đang bật và có quyền ghi	La escritura requiere una cuenta de Drive activa con permiso de escritura	写入需要启用且可写的云端硬盘账号	書き込みには有効で書き込み可能なドライブのアカウントが必要です	쓰기에는 활성화된 쓰기 가능 Drive 계정이 필요합니다	Для записи нужен активный аккаунт Диска с правом записи
+Allow writes	Cho phép ghi	Permitir escritura	允许写入	書き込みを許可	쓰기 허용	Разрешить запись
+{release} is available (current: v{current}).	Đã có phiên bản {release} (hiện tại: v{current}).	{release} está disponible (versión actual: v{current}).	{release} 已发布（当前版本：v{current}）。	{release} が公開されました（現在のバージョン：v{current}）。	{release}을(를) 사용할 수 있습니다(현재: v{current}).	Доступна версия {release} (текущая: v{current}).
+New OpenDrive Release	Bản phát hành OpenDrive mới	Nueva versión de OpenDrive	OpenDrive 新版本	OpenDrive の新しいリリース	새 OpenDrive 릴리스	Новая версия OpenDrive
+Open the GitHub release page to download the latest installer or portable build.	Mở trang phát hành trên GitHub để tải bộ cài hoặc bản portable mới nhất.	Abre la página de GitHub para descargar el instalador o la versión portátil más reciente.	打开 GitHub 发布页面下载最新的安装包或便携版。	GitHub のリリースページで最新のインストーラーまたはポータブル版を入手できます。	GitHub 릴리스 페이지에서 최신 설치 프로그램이나 휴대용 빌드를 내려받으세요.	Откройте страницу релиза на GitHub, чтобы скачать установщик или портативную версию.
+Open Release Page	Mở trang phát hành	Abrir página de la versión	打开发布页面	リリースページを開く	릴리스 페이지 열기	Открыть страницу релиза
+Never Show This Version	Không hiện phiên bản này nữa	No volver a mostrar esta versión	不再显示此版本	このバージョンを再表示しない	이 버전 다시 표시 안 함	Больше не показывать эту версию
+Later	Để sau	Más tarde	稍后	後で	나중에	Позже
+Includes your installed version (v{version}), an exact-release guide link, and a safe fallback for version mismatches.	Bao gồm phiên bản đã cài (v{version}), liên kết hướng dẫn đúng phiên bản và tài liệu thay thế.	Incluye la versión instalada (v{version}), su guía y una guía alternativa.	包含已安装的版本 (v{version})、对应版本的指南链接和备用指南。	インストール済みのバージョン（v{version}）、対応するガイドのリンク、代替ガイドが含まれます。	설치 버전(v{version}), 해당 릴리스 안내 링크 및 대체 안내가 포함됩니다.	Указаны установленная версия (v{version}), ссылка на соответствующее руководство и запасной вариант.
+Example support prompt	Mẫu yêu cầu hỗ trợ	Ejemplo de solicitud de ayuda	支持提示词示例	サポート用プロンプトの例	지원 프롬프트 예시	Пример запроса о помощи
+Open llm.txt	Mở llm.txt	Abrir llm.txt	打开 llm.txt	llm.txt を開く	llm.txt 열기	Открыть llm.txt
+View App Logs	Xem nhật ký ứng dụng	Ver registros de la aplicación	查看应用日志	アプリログを表示	앱 로그 보기	Открыть журнал приложения
+No console log output captured yet.	Chưa có đầu ra nhật ký bảng điều khiển.	Aún no se han capturado registros de la consola.	尚未捕获控制台日志。	コンソールの出力はまだありません。	아직 캡처된 콘솔 로그가 없습니다.	Вывод консоли ещё не записан.
+No matching app log entries.	Không có mục nhật ký phù hợp.	No hay entradas de registro coincidentes.	没有匹配的应用日志。	一致するアプリログがありません。	일치하는 앱 로그가 없습니다.	Подходящих записей журнала нет.
+Terminal & Diagnostic Logs	Thiết bị đầu cuối và nhật ký chẩn đoán	Terminal y registros de diagnóstico	终端和诊断日志	ターミナルと診断ログ	터미널 및 진단 로그	Терминал и журналы диагностики
+Credentials and tokens are masked automatically. Share App Logs or AI prompt for troubleshooting.	Thông tin xác thực và mã thông báo tự động được ẩn. Chia sẻ nhật ký hoặc yêu cầu AI để khắc phục sự cố.	Las credenciales y los tokens se ocultan automáticamente. Comparte los registros o la solicitud de ayuda para diagnosticar problemas.	凭据和令牌会自动遮盖。可分享应用日志或 AI 提示词来排查问题。	認証情報とトークンは自動的に伏せられます。問題の調査には、アプリログや AI プロンプトを共有できます。	자격 증명과 토큰은 자동으로 가려집니다. 문제 해결을 위해 앱 로그나 AI 프롬프트를 공유하세요.	Учётные данные и токены скрываются автоматически. Для диагностики можно передать журнал приложения или запрос для ИИ.
+Copy Logs	Sao chép nhật ký	Copiar registros	复制日志	ログをコピー	로그 복사	Скопировать журналы
+Terminal Log	Nhật ký thiết bị đầu cuối	Registro de terminal	终端日志	ターミナルログ	터미널 로그	Журнал терминала
+App Logs	Nhật ký ứng dụng	Registros de la aplicación	应用日志	アプリログ	앱 로그	Журнал приложения
+All	Tất cả	Todo	全部	すべて	모두	Все
+Warn+	Cảnh báo trở lên	Advertencias y errores	警告及以上	警告以上	경고 이상	Предупреждения и выше
+Filter logs or OD-* code...	Lọc nhật ký hoặc mã OD-*…	Filtrar registros o códigos OD-*…	筛选日志或 OD-* 代码…	ログや OD-* コードを絞り込み…	로그 또는 OD-* 코드 필터링…	Фильтр журнала или кодов OD-*…
+Copied masked logs to clipboard	Đã sao chép nhật ký đã ẩn thông tin nhạy cảm	Registros con datos ocultos copiados	已复制脱敏日志	伏せ字処理済みのログをコピーしました	민감한 정보를 가린 로그를 복사했습니다	Журнал со скрытыми данными скопирован
+Copied support prompt to clipboard	Đã sao chép yêu cầu hỗ trợ	Solicitud de ayuda copiada	已复制支持提示词	サポート用プロンプトをコピーしました	지원 프롬프트를 복사했습니다	Запрос о помощи скопирован

@@ -1,9 +1,13 @@
 //! Centered desktop modals: Settings, Open With Rules, Setup Guide, and Release dialog.
 
+mod agents;
 pub mod font_ui;
 pub mod guide;
 mod guide_content;
 mod guide_visuals;
+mod language_picker;
+mod mcp_access;
+mod mcp_cards;
 mod open_rules_actions;
 pub mod open_rules_ui;
 pub mod release;
@@ -14,6 +18,7 @@ use crate::design::formatters::{
     bandwidth_to_step, cache_to_step, compute_cache_ratio, format_bandwidth, format_bytes,
     step_to_bandwidth, step_to_cache, BANDWIDTH_STEPS, CACHE_STEPS_BYTES,
 };
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::tooltip::attach_smart_tooltip;
 use crate::design::widgets::{pill_button, singleline_input, ButtonVariant, IconKind};
@@ -33,6 +38,8 @@ pub(super) fn render_version_changelog_link(
     pal: &ThemePalette,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ui.ctx());
+    let t = |key| translate(lang, key);
     let ver_label = concat!("v", env!("CARGO_PKG_VERSION"));
     let resp = ui
         .add(
@@ -49,7 +56,7 @@ pub(super) fn render_version_changelog_link(
             Stroke::new(1.0, pal.text_muted),
         );
     }
-    attach_smart_tooltip(&resp, ui, pal, "Open Changelog on GitHub");
+    attach_smart_tooltip(&resp, ui, pal, t("Open Changelog on GitHub"));
     if resp.clicked() {
         actions.push(UiAction::OpenExternalUrl(CHANGELOG_URL));
     }
@@ -61,6 +68,8 @@ pub(super) fn render_bandwidth_and_cache(
     state: &AppStateResponse,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ui.ctx());
+    let t = |key| translate(lang, key);
     let settings = &state.settings;
     let bw_step = bandwidth_to_step(settings.bandwidth_limit);
     let bw_lbl = format_bandwidth(settings.bandwidth_limit);
@@ -80,7 +89,7 @@ pub(super) fn render_bandwidth_and_cache(
                 pal,
                 bw_step,
                 BANDWIDTH_STEPS.len(),
-                "Bandwidth",
+                t("Bandwidth"),
                 &bw_lbl,
             );
             next_cache = tactile_step_slider(
@@ -88,7 +97,7 @@ pub(super) fn render_bandwidth_and_cache(
                 pal,
                 cache_step,
                 CACHE_STEPS_BYTES.len(),
-                "Cache Limit",
+                t("Cache Limit"),
                 &cache_readout,
             );
         });
@@ -98,7 +107,7 @@ pub(super) fn render_bandwidth_and_cache(
             pal,
             bw_step,
             BANDWIDTH_STEPS.len(),
-            "Bandwidth",
+            t("Bandwidth"),
             &bw_lbl,
         );
         ui.add_space(10.0);
@@ -107,7 +116,7 @@ pub(super) fn render_bandwidth_and_cache(
             pal,
             cache_step,
             CACHE_STEPS_BYTES.len(),
-            "Cache Limit",
+            t("Cache Limit"),
             &cache_readout,
         );
     }
@@ -125,6 +134,8 @@ pub(super) fn render_vault_backup_section(
     vault: &mut VaultBackupDraft,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ui.ctx());
+    let t = |key| translate(lang, key);
     Frame::new()
         .fill(pal.card_alt)
         .stroke(Stroke::new(1.5, pal.card_border))
@@ -133,14 +144,14 @@ pub(super) fn render_vault_backup_section(
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.label(
-                RichText::new("Encrypted Credential Backup (.odcred)")
+                RichText::new(t("Encrypted Credential Backup (.odcred)"))
                     .size(14.0)
                     .strong()
                     .color(pal.text_primary),
             );
             ui.label(
                 RichText::new(
-                    "Export or import accounts & secrets across machines (9+ chars: uppercase, lowercase, number, symbol).",
+                    t("Export or import accounts & secrets across machines (9+ chars: uppercase, lowercase, number, symbol)."),
                 )
                 .size(12.0)
                 .color(pal.text_muted),
@@ -150,10 +161,10 @@ pub(super) fn render_vault_backup_section(
                 let w = (ui.available_width() - 76.0).max(120.0);
                 ui.add_sized(
                     [w, 30.0],
-                    singleline_input(&mut vault.password, "Vault Password")
+                    singleline_input(&mut vault.password, t("Vault Password"))
                         .password(!vault.show_password),
                 );
-                let lbl = if vault.show_password { "Hide" } else { "Show" };
+                let lbl = t(if vault.show_password { "Hide" } else { "Show" });
                 if pill_button(ui, pal, None, lbl, ButtonVariant::Default, true, true) {
                     actions.push(UiAction::ToggleVaultSecret);
                 }
@@ -161,7 +172,7 @@ pub(super) fn render_vault_backup_section(
             ui.add_space(6.0);
             ui.add_sized(
                 [ui.available_width(), 30.0],
-                singleline_input(&mut vault.confirm_password, "Confirm Password (for Export)")
+                singleline_input(&mut vault.confirm_password, t("Confirm Password (for Export)"))
                     .password(!vault.show_password),
             );
             if let Some(msg) = &vault.feedback {
@@ -179,7 +190,7 @@ pub(super) fn render_vault_backup_section(
                     ui,
                     pal,
                     Some(IconKind::Key),
-                    "Export (.odcred)",
+                    t("Export (.odcred)"),
                     ButtonVariant::Primary,
                     true,
                     true,
@@ -190,7 +201,7 @@ pub(super) fn render_vault_backup_section(
                     ui,
                     pal,
                     Some(IconKind::Folder),
-                    "Import (.odcred)",
+                    t("Import (.odcred)"),
                     ButtonVariant::TactilePill,
                     true,
                     true,
@@ -206,6 +217,8 @@ pub(super) fn render_about_footer(
     pal: &ThemePalette,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ui.ctx());
+    let t = |key| translate(lang, key);
     Frame::new()
         .fill(pal.card_alt)
         .stroke(Stroke::new(1.5, pal.card_border))
@@ -217,7 +230,7 @@ pub(super) fn render_about_footer(
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     ui.label(
-                        RichText::new("Author:")
+                        RichText::new(t("Author:"))
                             .size(13.0)
                             .strong()
                             .color(pal.text_primary),
@@ -256,7 +269,7 @@ pub(super) fn render_about_footer(
                         ui,
                         pal,
                         Some(IconKind::Star),
-                        "Star on GitHub",
+                        t("Star on GitHub"),
                         ButtonVariant::PastelYellow,
                         true,
                         true,
@@ -269,7 +282,7 @@ pub(super) fn render_about_footer(
                         ui,
                         pal,
                         Some(IconKind::Heart),
-                        "Donate",
+                        t("Donate"),
                         ButtonVariant::PastelPink,
                         true,
                         true,

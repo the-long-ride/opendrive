@@ -1,6 +1,6 @@
 //! Google Service Account JSON (no-login) JWT RS256 bearer exchange.
 
-use crate::{post_token_form, scope_for_access, AuthError, Result};
+use crate::{post_token_form, scope_for_access, AuthError, Result, DRIVE_ACTIVITY_SCOPE};
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;
 use ring::rand::SystemRandom;
@@ -84,13 +84,17 @@ impl ServiceAccountKey {
     }
 
     pub fn sign_jwt(&self, read_only: bool, now_epoch_secs: i64) -> Result<String> {
+        self.sign_jwt_with_scope(scope_for_access(read_only), now_epoch_secs)
+    }
+
+    fn sign_jwt_with_scope(&self, scope: &str, now_epoch_secs: i64) -> Result<String> {
         let der = parse_pkcs8_pem(&self.private_key)?;
         let key_pair = RsaKeyPair::from_pkcs8(&der)
             .map_err(|_| AuthError::OAuth("invalid PKCS#8 RSA private_key".into()))?;
         let header = serde_json::json!({ "alg": "RS256", "typ": "JWT" }).to_string();
         let claims = serde_json::json!({
             "iss": self.client_email,
-            "scope": scope_for_access(read_only),
+            "scope": scope,
             "aud": self.token_uri,
             "iat": now_epoch_secs,
             "exp": now_epoch_secs + 3600,
@@ -110,11 +114,27 @@ impl ServiceAccountKey {
     }
 
     pub async fn fetch_access_token(&self, read_only: bool) -> Result<String> {
+        self.fetch_access_token_with_activity(read_only, false)
+            .await
+    }
+
+    pub async fn fetch_access_token_with_activity(
+        &self,
+        read_only: bool,
+        activity: bool,
+    ) -> Result<String> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|e| AuthError::OAuth(format!("system clock error: {e}")))?
             .as_secs() as i64;
-        let jwt = self.sign_jwt(read_only, now)?;
+        let jwt = if activity {
+            self.sign_jwt_with_scope(
+                &format!("{} {DRIVE_ACTIVITY_SCOPE}", scope_for_access(read_only)),
+                now,
+            )?
+        } else {
+            self.sign_jwt(read_only, now)?
+        };
         let body = post_token_form(
             &self.token_uri,
             &[("grant_type", JWT_GRANT_TYPE), ("assertion", jwt.as_str())],

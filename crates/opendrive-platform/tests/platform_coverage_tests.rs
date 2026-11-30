@@ -2,7 +2,7 @@
 
 use opendrive_platform::{
     autostart_command, is_process_alive, notify, notify_shell_mounts_changed, open_drive_file,
-    set_autostart, spawn_detached_background, wait_for_process_exit, PlatformError, TrayAction,
+    spawn_detached_background, wait_for_process_exit, PlatformError, TrayAction,
 };
 use std::path::Path;
 use std::sync::mpsc;
@@ -32,8 +32,6 @@ fn error_display_tray_actions_and_autostart_on_off() {
     assert!(on.contains("opendrive-app.exe"));
     assert_ne!(on, off);
 
-    set_autostart(true).unwrap();
-    set_autostart(false).unwrap();
     notify("OpenDrive", "Background check").unwrap();
 }
 

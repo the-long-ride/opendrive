@@ -33,6 +33,7 @@ impl ControlCenterApp {
             apply_studio_theme(ctx, self.theme_mode);
             self.applied_theme = Some(self.theme_mode);
             self.applied_font = None;
+            self.applied_language = None;
         }
         self.sync_applied_ui_font(ctx);
         sync_avatar_textures(

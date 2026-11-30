@@ -1,6 +1,7 @@
 //! Background upload queue worker.
 
 use crate::engine::SyncEngine;
+use crate::replica_upload::start_content_upload;
 use crate::{Result, SyncError};
 use opendrive_drive::{DriveClient, DriveFile};
 use opendrive_store::{now_ms, NodeState, UploadRow};
@@ -11,6 +12,7 @@ use tracing::{info, warn};
 
 impl SyncEngine {
     pub async fn process_one_upload(&self) -> Result<bool> {
+        let _worker = self.upload_worker.lock().await;
         let row = {
             let store = self.store.lock();
             store
@@ -74,7 +76,13 @@ impl SyncEngine {
                     parent_drive: &parent_drive,
                     total: size.max(body.len() as u64),
                 };
-                self.upload_file(&client, &row, &target, &body).await
+                if (body.len() as u64) < target.total {
+                    Err(SyncError::Io(
+                        "queued upload is missing staged contents".into(),
+                    ))
+                } else {
+                    self.upload_file(&client, &row, &target, &body).await
+                }
             }
             "rename" => {
                 if drive_id.is_empty() {
@@ -147,15 +155,8 @@ impl SyncEngine {
         let uri = if let Some(ref u) = row.resumable_uri {
             u.clone()
         } else {
-            let meta = if target.drive_id.is_empty() {
-                serde_json::json!({ "name": target.name, "parents": [target.parent_drive] })
-            } else {
-                serde_json::json!({ "id": target.drive_id, "name": target.name })
-            };
-            let u = client
-                .create_resumable(&meta)
-                .await
-                .map_err(|e| SyncError::Other(e.to_string()))?;
+            let u = start_content_upload(client, target.drive_id, target.name, target.parent_drive)
+                .await?;
             let store = self.store.lock();
             let _ = store.update_upload(row.op_id, "in_progress", row.attempts, now_ms(), Some(&u));
             u
@@ -164,10 +165,13 @@ impl SyncEngine {
         const CHUNK: usize = 256 * 1024;
         let total = target.total.max(data.len() as u64);
         if data.is_empty() && total == 0 {
-            return client
+            let file = client
                 .upload_chunk(&uri, 0, 0, &[])
                 .await
-                .map_err(|e| SyncError::Other(e.to_string()));
+                .map_err(|e| SyncError::Other(e.to_string()))?;
+            return file
+                .map(Some)
+                .ok_or_else(|| SyncError::Other("queued upload is incomplete".into()));
         }
         let mut offset = 0u64;
         while offset < total {
@@ -190,7 +194,7 @@ impl SyncEngine {
                 break;
             }
         }
-        Ok(None)
+        Err(SyncError::Other("queued upload is incomplete".into()))
     }
 
     pub fn spawn_worker(self: &Arc<Self>, interval: Duration) {

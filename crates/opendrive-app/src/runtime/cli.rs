@@ -71,6 +71,8 @@ pub async fn list_root_with_base(token: &str, api_base: &str) -> anyhow::Result<
 pub fn dispatch(cmd: &str, mut args: impl Iterator<Item = String>) -> anyhow::Result<()> {
     match cmd {
         "--self-check" => run_async(run_self_check()),
+        "mcp" => super::mcp::run_command(args.collect()),
+        "agents" => super::agents::run_command(args.collect()),
         "status" => status_cmd(),
         "list-root" => {
             let tok = next_arg(&mut args, "list-root <access_token>")?;
@@ -179,6 +181,9 @@ opendrive commands:\n\
   authorize <client_id> <client_secret>\n\
   list-root <access_token> | mount <access_token> [path]\n\
   explore <account> [remote_path]\n\
+  mcp [--account UUID] [--write] [--http PORT [--desktop]]\n\
+  agents list | install-mcp <agent|all> --account UUID | uninstall-mcp <agent|all>\n\
+  agents install-skill|uninstall-skill <agent|all>\n\
   sync-down <account> <remote_path>\n\
   sync-up <account> <local_path> [remote_parent]\n\
   sync-clear <account> <remote_path>\n\

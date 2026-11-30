@@ -3,7 +3,7 @@
 use super::explorer::{ExplorerScope, ExplorerSortColumn, ExplorerViewMode};
 use super::terminal::TerminalTab;
 use crate::design::formatters::ConnectAuthMode;
-use opendrive_core::DocsMode;
+use opendrive_core::{DocsMode, UiLanguage};
 use opendrive_sync::NodeId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,6 +30,7 @@ pub enum UiAction {
     ToggleSupportModal(Option<bool>),
     CopySupportPrompt,
     OpenCloudConsole,
+    CopyCloudConsoleLink,
     ToggleTheme,
     SetAuthMode(ConnectAuthMode),
     ToggleSecretVisibility,
@@ -61,10 +62,21 @@ pub enum UiAction {
     SetBandwidth(Option<u64>),
     SetCacheMax(u64),
     SetDocsMode(DocsMode),
+    SetUiLanguage(UiLanguage),
     ToggleAutostart,
     ToggleVirtualDrive,
     ToggleCheckUpdates,
     ToggleExplorerFolderCache,
+    ToggleExplorerDetailsPanel,
+    AuthorizeExplorerActivity,
+    SetMcpWrites {
+        account: uuid::Uuid,
+        enabled: bool,
+    },
+    ManageAgent(
+        crate::runtime::agents::Agent,
+        crate::runtime::agents::Change,
+    ),
     CheckReleasesNow,
     OpenReleasePage(String),
     IgnoreReleaseVersion(String),
@@ -85,6 +97,7 @@ pub enum UiAction {
     ExplorerSwitchScope(ExplorerScope),
     ExplorerNavigateNode(NodeId),
     ExplorerNavigateBreadcrumb(usize),
+    ExplorerNavigate(super::explorer::ExplorerNavigation),
     ExplorerRefresh,
     ExplorerSelectEntry(Option<NodeId>),
     ExplorerToggleSelect(NodeId),
@@ -99,9 +112,13 @@ pub enum UiAction {
     ExplorerSyncUpItems(Vec<NodeId>),
     ExplorerSyncUpFiles,
     ExplorerSyncUpFolder,
+    ExplorerUploadLocalFile(String),
     ExplorerSyncUpAndClear(Vec<NodeId>),
     ExplorerOpenItem(NodeId),
     ExplorerCopyStreamUrl(NodeId),
+    ExplorerCollaboration(super::explorer::collaboration::CollaborationAction),
+    Favorites(super::explorer::favorites::FavoriteAction),
+    Trash(super::explorer::trash::TrashAction),
     ExplorerStartRename(NodeId),
     ExplorerSaveRename,
     ExplorerRequestDelete(Vec<NodeId>),
@@ -156,9 +173,9 @@ mod tests {
         let evs = [
             ExplorerJobEvent::Listed {
                 account_id: aid,
-                folder_id: 1,
-                entries: vec![],
+                requested_folder: Some(1),
                 epoch: 0,
+                result: Ok((1, vec![])),
             },
             ExplorerJobEvent::Mutated {
                 account_id: aid,

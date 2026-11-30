@@ -115,13 +115,16 @@ fn explorer_menus_open_rules_validation_and_vault_ui_buttons() {
     let f_vid = eid(&app, aid1, "clip.mp4");
     app.apply_action(UiAction::ExplorerSelectEntry(Some(f_vid)));
     let _ = send_frame(&ctx, &mut app, Vec::new());
-    let _ = click_if(&ctx, &mut app, "Copy Stream URL");
+    assert!(click_if(&ctx, &mut app, "More"));
+    assert!(click_if(&ctx, &mut app, "Copy Stream URL"));
     for label in ["Sync Down", "Sync Up", "Sync Up & Clear Local"] {
         assert!(click_if(&ctx, &mut app, "Sync"));
         let _ = click_if(&ctx, &mut app, label);
         let _ = wait_until(&ctx, &mut app, |x| !x.explorer.is_busy(aid1));
     }
+    assert!(click_if(&ctx, &mut app, "More"));
     assert!(click_if(&ctx, &mut app, "Copy"));
+    assert!(click_if(&ctx, &mut app, "More"));
     assert!(click_if(&ctx, &mut app, "Paste Copy Here"));
     let _ = wait_until(&ctx, &mut app, |x| !x.explorer.is_busy(aid1));
 

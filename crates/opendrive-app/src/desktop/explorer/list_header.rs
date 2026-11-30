@@ -1,5 +1,6 @@
 //! List view column geometry, sorting, theme-styled checkboxes, and empty-area click handling.
 
+use crate::design::i18n::tr;
 use crate::design::theme::ThemePalette;
 use crate::design::tooltip::attach_smart_tooltip;
 use crate::design::widgets::{paint_icon, IconKind};
@@ -210,21 +211,19 @@ fn render_sort_cell(
             paint_icon(ui.painter(), ir, icon, pal.accent_blue);
         }
     };
+    let label = tr(ui, label);
     let lbl = RichText::new(label).size(11.5).strong().color(color);
     if right_align {
         paint_chev(&mut child);
-        child.add(egui::Label::new(lbl).selectable(false));
-    } else {
-        child.add(egui::Label::new(lbl).selectable(false));
+    }
+    child.add(egui::Label::new(lbl).truncate().selectable(false));
+    if !right_align {
         paint_chev(&mut child);
     }
-    let next_dir = if active && !sort_desc {
-        "descending"
-    } else {
-        "ascending"
-    };
+    let direction = ["ascending", "descending"][usize::from(active && !sort_desc)];
+    let tip = format!("{} {label} ({})", tr(ui, "Sort by"), tr(ui, direction));
     let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
-    attach_smart_tooltip(&resp, ui, pal, &format!("Sort by {label} ({next_dir})"));
+    attach_smart_tooltip(&resp, ui, pal, &tip);
     if resp.clicked() {
         actions.push(UiAction::ExplorerToggleSort(col));
     }
@@ -271,7 +270,7 @@ pub(super) fn render_list_header(
     } else {
         "Select all visible items"
     };
-    attach_smart_tooltip(&cb_resp, ui, pal, tip);
+    attach_smart_tooltip(&cb_resp, ui, pal, tr(ui, tip));
     if cb_resp.clicked() && total_visible > 0 {
         actions.push(if all_sel {
             UiAction::ExplorerSelectEntry(None)
@@ -280,20 +279,14 @@ pub(super) fn render_list_header(
         });
     }
     use ExplorerSortColumn as C;
-    render_sort_cell(ui, pal, cols.name, r, false, "Name", C::Name, sort, actions);
-    render_sort_cell(
-        ui,
-        pal,
-        cols.state,
-        r,
-        false,
-        "Sync State",
-        C::SyncState,
-        sort,
-        actions,
-    );
-    if let Some(m) = cols.modified {
-        render_sort_cell(ui, pal, m, r, false, "Modified", C::Modified, sort, actions);
+    for (x, label, col) in [
+        (Some(cols.name), "Name", C::Name),
+        (Some(cols.state), "Sync State", C::SyncState),
+        (cols.modified, "Modified", C::Modified),
+        (Some(cols.size), "Size", C::Size),
+    ] {
+        if let Some(x) = x {
+            render_sort_cell(ui, pal, x, r, col == C::Size, label, col, sort, actions);
+        }
     }
-    render_sort_cell(ui, pal, cols.size, r, true, "Size", C::Size, sort, actions);
 }

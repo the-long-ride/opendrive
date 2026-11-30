@@ -4,16 +4,16 @@ id: "architecture.quality-gate"
 title: "Quality Gate, Desktop Launcher, and CI Scripts"
 kind: "architecture"
 status: "verified"
-summary: "Node.js scripts enforcing LOC/compression limits, static safety checks, cross-OS desktop binary launching, PR change routing, and 95% coverage gates."
+summary: "Node.js scripts enforcing LOC/compression limits, static safety checks, cross-OS desktop binary launching, PR change routing, release packaging, and 95% coverage gates."
 tags: ["ci", "quality-gate", "lint", "loc", "coverage", "desktop-launch"]
-source_paths: ["scripts/ci-changes.mjs", "scripts/generate-release-notes.mjs", "scripts/launch-desktop.mjs", "scripts/lib/desktop-launch.mjs", "scripts/lib/source-policy.mjs", "scripts/lint.mjs", "scripts/loc-lint.mjs", "scripts/release-gate.sh", "scripts/test-coverage-node.mjs", "scripts/test-coverage-rust.mjs", "scripts/validate-specs.mjs", "scripts/test/ci-changes.test.mjs", "scripts/test/desktop-launch.test.mjs", "scripts/test/lint.test.mjs", "scripts/test/loc-lint.test.mjs", "scripts/test/quality-gate.test.mjs", "scripts/test/release-gate.test.mjs", "scripts/test/release-notes.test.mjs", "scripts/test/release-packaging.test.mjs", "scripts/test/source-policy.test.mjs", "scripts/test/validate-specs.test.mjs"]
+source_paths: [".github/workflows/release.yml","crates/opendrive-app/src/runtime/uninstall.rs","crates/opendrive-app/src/runtime/uninstall/environment.rs","crates/opendrive-app/src/runtime/uninstall/environment_tests.rs","crates/opendrive-app/src/runtime/uninstall/profile_tests.rs","crates/opendrive-app/src/runtime/uninstall/tests.rs","crates/opendrive-auth/src/windows_keyring.rs","scripts/ci-changes.mjs","scripts/generate-release-notes.mjs","scripts/launch-desktop.mjs","scripts/lib/desktop-launch.mjs","scripts/lib/source-policy.mjs","scripts/lint.mjs","scripts/loc-lint.mjs","scripts/release-gate.sh","scripts/test-coverage-node.mjs","scripts/test-coverage-rust.mjs","scripts/test/ci-changes.test.mjs","scripts/test/desktop-launch.test.mjs","scripts/test/lint.test.mjs","scripts/test/loc-lint.test.mjs","scripts/test/quality-gate.test.mjs","scripts/test/release-gate.test.mjs","scripts/test/release-notes.test.mjs","scripts/test/release-packaging.test.mjs","scripts/test/source-policy.test.mjs","scripts/test/validate-specs.test.mjs","scripts/validate-specs.mjs","scripts/windows/stop-opendrive.ps1",".githooks/pre-push"]
 related_specs: ["architecture.workspace-overview", "feature.control-center-ui", "interface.cli-http-bridge"]
-last_doc_update_at: "2026-11-27T06:40:00Z"
-last_verified_at: "2026-11-27T06:40:00Z"
-last_verified_code_commit: "91d18b7a858b4edc92690c91562150ceb6622d5a"
-last_source_change_commit: "91d18b7a858b4edc92690c91562150ceb6622d5a"
-last_source_change_at: "2026-11-26T22:55:18+07:00"
-source_fingerprint: "sha256:f1393157f33553781677fdf5d82b9c5d12d546fea2e1c2f8c5e8eecb66deb92d"
+last_doc_update_at: "2026-11-30T05:55:01.765Z"
+last_verified_at: "2026-11-30T05:55:01.765Z"
+last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
+last_source_change_commit: "35c0719e612382c0511b6cdbc565a44b28830ca6"
+last_source_change_at: "2026-11-28T20:55:18+07:00"
+source_fingerprint: "sha256:9e9cd21ad9f12a2d9778bb86b0d33534daa66f120b92cf0347239d946ae7921c"
 ---
 # Quality Gate, Desktop Launcher, and CI Scripts
 
@@ -21,7 +21,7 @@ source_fingerprint: "sha256:f1393157f33553781677fdf5d82b9c5d12d546fea2e1c2f8c5e8
 Provides cross-OS desktop launch helpers, policy linters, PR area classification, and 95% Node/Rust test coverage runners under `scripts/`.
 
 - **In scope**: Cross-OS `cargo build` + native desktop launcher (`launch-desktop.mjs`, `lib/desktop-launch.mjs`), PR diff area routing (`ci-changes.mjs`), source LOC and anti-compression enforcement (`source-policy.mjs`, `loc-lint.mjs`), static safety checks (`lint.mjs`), `c8` / `cargo llvm-cov` coverage gates (`test-coverage-node.mjs`, `test-coverage-rust.mjs`), and release tag validation (`release-gate.sh`).
-- **Out of scope**: GitHub Actions workflow definitions (`.github/workflows/quality-gate.yml`), Prettier/Knip config files, and Rust crate test suites.
+- **Out of scope**: The quality-gate workflow definition (`.github/workflows/quality-gate.yml`), Prettier/Knip config files, and Rust crate test suites.
 
 ## Observable behavior
 - **Cross-OS desktop launcher (`launch-desktop.mjs`, `lib/desktop-launch.mjs`)**: Resolves `target/debug/opendrive.exe` on `win32` or `target/debug/opendrive` on POSIX (`resolveDesktopBinary`), builds `opendrive-app` (`cargo build -p opendrive-app`), spawns the native binary with `['ui', ...extraArgs]` (forwarding CLI arguments), and cleanly terminates the child process on `SIGINT`/`SIGTERM` (`taskkill /T /F` on `win32`, `SIGTERM` on POSIX).
@@ -36,12 +36,15 @@ Provides cross-OS desktop launch helpers, policy linters, PR area classification
 - **Release tag gate & notes (`release-gate.sh`, `generate-release-notes.mjs`)**: `release-gate.sh` supports `ARTIFACT_ONLY=true` (emitting `v{version}-manual-{sha7}`), validates semver tags (accepting annotated `refs/tags/${tag}^{commit}` targets that are ancestors of `refs/remotes/origin/main`), verifies `Cargo.toml` `[workspace.package]` `version`, and writes `tag`, `version`, and `ref_sha` to `GITHUB_OUTPUT`. `generate-release-notes.mjs` renders collapsible `<details>` changelog sections without redundant version headings, direct download links for all OS installers/portables, and a clickable GitHub avatar + `@username` contributor flow layout.
 
 ## Code map
+- `.githooks/pre-push` — Local format, lint, and spec validation before a push.
 - `scripts/launch-desktop.mjs` — Cross-OS VS Code `F5` / `npm run desktop` launcher building and starting the native `opendrive` binary.
 - `scripts/lib/desktop-launch.mjs` — Pure binary-path and argv helpers (`resolveDesktopBinary`, `buildCargoBuildArgs`, `buildDesktopArgs`).
 - `scripts/ci-changes.mjs` — `normalizePath`, `classifyChanges`, `getPrChangedFiles`, and GitHub Actions output writer.
 - `scripts/lib/source-policy.mjs` — `LIMITS`, `EXCLUDED_SEGMENTS`, `EXCLUDED_EXTENSIONS`, `sourceLimit`, `countPhysicalLines`, `looksArtificiallyCompressed`.
 - `scripts/lint.mjs` — Static scanner banning `eval(` and `child_process` `exec(`, enforcing unused-symbol checks via `oxlint`, and verifying Cargo workspace manifest fields/dependencies are used by member crates.
 - `scripts/loc-lint.mjs` — Zero-exception tracked + untracked file runner enforcing `sourceLimit` and `looksArtificiallyCompressed`.
+- `.github/workflows/release.yml` — Windows setup shows two full-width checkboxes with visible descriptions on the Installation options page. Start at sign-in defaults to on when no preference is saved. The installer and app record explicit choices in the per-user install registration. Desktop shortcuts stay opt-in. Setup checks for running processes at the installed executable path before replacing it. Interactive upgrades offer automatic shutdown, manual closure followed by Retry, or Cancel. A copy failure also offers Retry in the same setup session. Silent upgrades attempt shutdown and return a nonzero exit code if shutdown or replacement fails. Setup registers the installed payload size as `EstimatedSize` and offers to open OpenDrive on the Finish page, checked by default. The two uninstall cleanup choices preserve files in sync folders.
+- `scripts/windows/stop-opendrive.ps1` — Matches the full executable path. Check-only mode reports a running process without closing it. Shutdown mode requests a window close, gives matching processes a shared two-second grace period, force-stops survivors, and waits up to one second for them to exit.
 - `scripts/release-gate.sh` — Release tag validation and gate script.
 - `scripts/generate-release-notes.mjs` — GitHub Release body generator (changelog extract, direct asset links, clickable contributor avatar flow layout).
 - `scripts/test-coverage-node.mjs` — `collectTestFiles` and `runNodeCoverage` invoking `c8` at 95% thresholds.
@@ -54,13 +57,12 @@ Provides cross-OS desktop launch helpers, policy linters, PR area classification
 - `scripts/test/quality-gate.test.mjs` — Policy tests validating zero-exception `loc-lint.mjs`, `package.json`, `.github/workflows/quality-gate.yml`, `rust-toolchain.toml`, `.gitignore`, `.prettierignore`, `.vscode/launch.json`, and `knip.json`.
 - `scripts/test/release-gate.test.mjs` — Tests covering `release-gate.sh` tag and dispatch behavior.
 - `scripts/test/release-notes.test.mjs` — Tests covering changelog extraction, download link tables, contributor avatars/flow HTML, and CLI execution.
-- `scripts/test/release-packaging.test.mjs` — Tests verifying GitHub README logo URL, `the-long-ride` author metadata, generated PNG/ICO icon headers, macOS iconset script rules, and `OD-*` coverage across `error-codes.md` and `llm.txt`.
+- scripts/test/release-packaging.test.mjs — Tests verifying GitHub README logo URL, the-long-ride author metadata, generated PNG/ICO icon headers, macOS iconset script rules, Windows installer checkbox defaults, startup cleanup, exact-path process detection and shutdown with a network-independent sleep-process fixture, manual close and retry, and OD-* coverage across error-codes.md and llm.txt.
 - `scripts/test/source-policy.test.mjs` — Tests verifying language limits, exclusions, physical line counting, and compression detection.
 - `scripts/test/validate-specs.test.mjs` — Tests verifying CRLF/LF fingerprint equivalence, valid spec trees, frontmatter/link errors, and CLI exit codes.
 
 ## Verification
-Verified in Node test and coverage runs:
-- `scripts/test/*.test.mjs`: 40 Node tests across 10 files executed via `npm run test:scripts` and `npm run test:coverage:node`.
+The v0.4.0 Windows full gate passed 48 Node tests and 411 Rust tests. Rust measured 95.02% region, 95.21% function, and 96.43% line coverage. An isolated silent upgrade verified process selection, executable replacement, and the Installed Apps record.
 - Note: `scripts/launch-desktop.mjs` and `scripts/test-coverage-*.mjs` are excluded from `c8` coverage enforcement; `scripts/test/quality-gate.test.mjs` statically asserts threshold flags, launch config, and workflow alignment.
 
 ## Related documentation

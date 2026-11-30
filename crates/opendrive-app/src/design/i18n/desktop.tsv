@@ -1,0 +1,74 @@
+Color	Màu	Color	彩色	カラー	컬러	Цветная
+Dark	Tối	Oscuro	深色	ダーク	어두운	Тёмная
+Storage & Workspace	Dung lượng và không gian làm việc	Almacenamiento y espacio de trabajo	存储与工作区	ストレージとワークスペース	저장 공간 및 작업 영역	Хранилище и рабочая область
+No Google Drive accounts connected yet.	Chưa kết nối tài khoản Google Drive.	Aún no hay cuentas de Google Drive conectadas.	尚未连接 Google 云端硬盘账号。	Google ドライブのアカウントはまだ接続されていません。	연결된 Google Drive 계정이 없습니다.	Нет подключённых аккаунтов Google Диска.
+No Drive accounts connected.	Chưa kết nối tài khoản Drive.	No hay cuentas de Drive conectadas.	未连接云端硬盘账号。	ドライブのアカウントは未接続です。	연결된 Drive 계정이 없습니다.	Аккаунты Диска не подключены.
+Storage used	Dung lượng đã dùng	Almacenamiento usado	已用存储空间	使用済み容量	사용 중인 용량	Использовано
+Open Folder	Mở thư mục	Abrir carpeta	打开文件夹	フォルダを開く	폴더 열기	Открыть папку
+Open Settings	Mở cài đặt	Abrir configuración	打开设置	設定を開く	설정 열기	Открыть настройки
+Explore	Khám phá	Explorar	浏览	参照	탐색	Обзор
+Sync Pulse	Trạng thái đồng bộ	Estado de sincronización	同步概况	同期の状況	동기화 현황	Состояние синхронизации
+Cache	Bộ nhớ đệm	Caché	缓存	キャッシュ	캐시	Кэш
+Download	Tải xuống	Descarga	下载	ダウンロード	다운로드	Загрузка
+Upload	Tải lên	Subida	上传	アップロード	업로드	Отправка
+Transfers	Lượt truyền	Transferencias	传输任务	転送	전송	Передачи
+Queue	Hàng đợi	Cola	队列	キュー	대기열	Очередь
+Errors	Lỗi	Errores	错误	エラー	오류	Ошибки
+Retry	Thử lại	Reintentar	重试	再試行	다시 시도	Повторить
+Connected Accounts	Tài khoản đã kết nối	Cuentas conectadas	已连接的账号	接続済みアカウント	연결된 계정	Подключённые аккаунты
+Connect	Kết nối	Conectar	连接	接続	연결	Подключить
+Add First Account	Thêm tài khoản đầu tiên	Añadir primera cuenta	添加首个账号	最初のアカウントを追加	첫 계정 추가	Добавить первый аккаунт
+Multi-account sync into unified local mount roots	Đồng bộ nhiều tài khoản vào cùng một gốc gắn kết cục bộ	Sincronización de varias cuentas en un punto de montaje local común	将多个账号同步到统一的本地挂载根目录	複数のアカウントを共通のローカルマウントに同期	여러 계정을 하나의 로컬 마운트 경로에 동기화	Синхронизация нескольких аккаунтов в общей локальной точке монтирования
+Virtual filesystem rooted at	Hệ thống tệp ảo có thư mục gốc tại	Sistema de archivos virtual en	虚拟文件系统根目录：	仮想ファイルシステムのルート：	가상 파일 시스템 루트:	Корень виртуальной файловой системы:
+Sign in via Google browser OAuth (with Copy Link) or Service Account JSON	Đăng nhập bằng Google OAuth qua trình duyệt (có thể sao chép liên kết) hoặc dùng JSON tài khoản dịch vụ	Inicia sesión mediante OAuth de Google en el navegador (con opción de copiar el enlace) o con un archivo JSON de cuenta de servicio	使用浏览器中的 Google OAuth（可复制链接）或服务账号 JSON 登录	ブラウザーの Google OAuth（リンクをコピー可能）またはサービス アカウントの JSON でログイン	브라우저에서 Google OAuth(링크 복사 가능) 또는 서비스 계정 JSON으로 로그인	Войдите через Google OAuth в браузере (с копированием ссылки) или через JSON сервисного аккаунта
+Alias:	Bí danh:	Alias:	别名：	別名：	별칭:	Псевдоним:
+Also rename local mount folder	Đồng thời đổi tên thư mục gắn kết cục bộ	Renombrar también la carpeta de montaje local	同时重命名本地挂载文件夹	ローカルマウントフォルダ名も変更	로컬 마운트 폴더 이름도 바꾸기	Также переименовать локальную папку монтирования
+Rename the local mount folder on disk to match the updated alias	Đổi tên thư mục gắn kết trên đĩa theo bí danh mới	Cambia el nombre de la carpeta de montaje en disco para que coincida con el nuevo alias	将磁盘上的挂载文件夹重命名为更新后的别名	ディスク上のマウントフォルダ名を新しい別名に合わせて変更	디스크의 마운트 폴더 이름을 새 별칭으로 변경	Переименовать папку монтирования на диске согласно новому псевдониму
+Save	Lưu	Guardar	保存	保存	저장	Сохранить
+Cancel	Hủy	Cancelar	取消	キャンセル	취소	Отмена
+Open	Mở	Abrir	打开	開く	열기	Открыть
+Sign In	Đăng nhập	Iniciar sesión	登录	ログイン	로그인	Войти
+Copy Link	Sao chép liên kết	Copiar enlace	复制链接	リンクをコピー	링크 복사	Копировать ссылку
+Credentials	Thông tin xác thực	Credenciales	凭据	認証情報	인증 정보	Учётные данные
+Paused	Đã tạm dừng	En pausa	已暂停	一時停止中	일시 중지됨	Приостановлено
+Sync On	Đang đồng bộ	Sincronización activa	同步已开启	同期オン	동기화 켜짐	Синхронизация включена
+Sync paused for this account (click to resume)	Đã tạm dừng đồng bộ tài khoản này (bấm để tiếp tục)	La sincronización de esta cuenta está en pausa (haz clic para reanudarla)	此账号的同步已暂停（点击恢复）	このアカウントの同期は一時停止中です（クリックで再開）	이 계정의 동기화가 일시 중지되었습니다(클릭하여 다시 시작)	Синхронизация аккаунта приостановлена (нажмите, чтобы возобновить)
+Sync active for this account (click to pause)	Đang đồng bộ tài khoản này (bấm để tạm dừng)	La sincronización de esta cuenta está activa (haz clic para pausarla)	此账号的同步已开启（点击暂停）	このアカウントの同期はオンです（クリックで一時停止）	이 계정의 동기화가 켜져 있습니다(클릭하여 일시 중지)	Синхронизация аккаунта активна (нажмите, чтобы приостановить)
+Read-Only	Chỉ đọc	Solo lectura	只读	読み取り専用	읽기 전용	Только чтение
+Read-Write	Đọc và ghi	Lectura y escritura	读写	読み書き	읽기 및 쓰기	Чтение и запись
+Locked	Đã khóa	Bloqueado	已锁定	ロック中	잠김	Заблокировано
+Alias	Bí danh	Alias	别名	別名	별칭	Псевдоним
+Remove	Gỡ bỏ	Quitar	移除	削除	제거	Удалить
+CLI OAuth pending	Đang chờ OAuth từ dòng lệnh	OAuth de la CLI pendiente	等待命令行 OAuth	CLI OAuth の認証待ち	CLI OAuth 대기 중	Ожидание OAuth через CLI
+Account Nickname (optional)	Bí danh tài khoản (không bắt buộc)	Alias de la cuenta (opcional)	账号昵称（可选）	アカウントのニックネーム（任意）	계정 닉네임(선택 사항)	Псевдоним аккаунта (необязательно)
+Work Drive	Drive công việc	Drive del trabajo	工作云端硬盘	仕事用ドライブ	업무용 Drive	Рабочий Диск
+Mount Folder (optional)	Thư mục gắn kết (không bắt buộc)	Carpeta de montaje (opcional)	挂载文件夹（可选）	マウントフォルダ（任意）	마운트 폴더(선택 사항)	Папка монтирования (необязательно)
+Mount as Read-Only	Gắn kết ở chế độ chỉ đọc	Montar en modo de solo lectura	以只读方式挂载	読み取り専用でマウント	읽기 전용으로 마운트	Монтировать только для чтения
+Block local file changes from uploading to Google Drive	Không tải thay đổi tệp cục bộ lên Google Drive	Impedir que se suban a Google Drive los cambios locales en los archivos	禁止将本地文件更改上传到 Google 云端硬盘	ローカルのファイル変更を Google ドライブにアップロードしない	로컬 파일 변경 사항을 Google Drive에 업로드하지 않음	Не отправлять локальные изменения файлов на Google Диск
+Connect Google Drive Account	Kết nối tài khoản Google Drive	Conectar cuenta de Google Drive	连接 Google 云端硬盘账号	Google ドライブのアカウントを接続	Google Drive 계정 연결	Подключить аккаунт Google Диска
+Re-authenticate	Xác thực lại	Volver a autenticar	重新验证	再認証	다시 인증	Повторная аутентификация
+Import Backup	Nhập bản sao lưu	Importar copia de seguridad	导入备份	バックアップをインポート	백업 가져오기	Импортировать резервную копию
+Setup Guide	Hướng dẫn thiết lập	Guía de configuración	设置指南	設定ガイド	설정 가이드	Руководство по настройке
+Browser Sign-In	Đăng nhập qua trình duyệt	Inicio de sesión en el navegador	浏览器登录	ブラウザーでログイン	브라우저로 로그인	Вход в браузере
+Service Account JSON (No Login)	JSON tài khoản dịch vụ (không cần đăng nhập)	JSON de cuenta de servicio (sin inicio de sesión)	服务账号 JSON（无需登录）	サービス アカウントの JSON（ログイン不要）	서비스 계정 JSON(로그인 불필요)	JSON сервисного аккаунта (без входа)
+Preparing loopback callback...	Đang chuẩn bị nhận phản hồi cục bộ...	Preparando la devolución de llamada local...	正在准备本地回调…	ローカルコールバックを準備中…	로컬 콜백 준비 중…	Подготовка локального обратного вызова…
+Waiting for Google sign-in in browser...	Đang chờ đăng nhập Google trong trình duyệt...	Esperando que inicies sesión en Google en el navegador...	正在等待浏览器中的 Google 登录…	ブラウザーでの Google ログインを待機中…	브라우저에서 Google 로그인 대기 중…	Ожидание входа в Google через браузер…
+Open Browser	Mở trình duyệt	Abrir navegador	打开浏览器	ブラウザーを開く	브라우저 열기	Открыть браузер
+Cancel Sign-In	Hủy đăng nhập	Cancelar inicio de sesión	取消登录	ログインをキャンセル	로그인 취소	Отменить вход
+OAuth Client ID	Mã ứng dụng khách OAuth	ID de cliente de OAuth	OAuth 客户端 ID	OAuth クライアント ID	OAuth 클라이언트 ID	Идентификатор клиента OAuth
+OAuth Client Secret	Mật khẩu ứng dụng khách OAuth	Secreto de cliente de OAuth	OAuth 客户端密钥	OAuth クライアント シークレット	OAuth 클라이언트 보안 비밀번호	Секрет клиента OAuth
+Show	Hiện	Mostrar	显示	表示	표시	Показать
+Hide	Ẩn	Ocultar	隐藏	非表示	숨기기	Скрыть
+Sign in with Google	Đăng nhập bằng Google	Iniciar sesión con Google	使用 Google 登录	Google でログイン	Google로 로그인	Войти через Google
+Share target Google Drive folders with the service account client_email. Zero browser login required (supports file path, pasted JSON, or drag-and-drop).	Chia sẻ thư mục đích trên Google Drive với client_email của tài khoản dịch vụ. Không cần đăng nhập qua trình duyệt. Hãy nhập đường dẫn, dán JSON hoặc kéo thả tệp.	Comparte las carpetas de Google Drive con el client_email de la cuenta de servicio. No es necesario iniciar sesión en el navegador. Admite rutas, pegar JSON o arrastrar un archivo.	请将目标 Google 云端硬盘文件夹共享给服务账号的 client_email。无需浏览器登录，支持文件路径、粘贴 JSON 或拖放。	対象の Google ドライブ フォルダをサービス アカウントの client_email に共有します。ブラウザーでのログインは不要です。パス、JSON の貼り付け、ドラッグ＆ドロップに対応します。	대상 Google Drive 폴더를 서비스 계정의 client_email과 공유하세요. 브라우저 로그인 없이 경로 입력, JSON 붙여넣기 또는 파일 끌어놓기를 사용할 수 있습니다.	Откройте доступ к нужным папкам Google Диска для client_email сервисного аккаунта. Вход в браузере не требуется. Можно указать путь, вставить JSON или перетащить файл.
+Service Account JSON Path or Raw JSON	Đường dẫn JSON hoặc nội dung JSON của tài khoản dịch vụ	Ruta al archivo JSON de la cuenta de servicio o JSON sin procesar	服务账号 JSON 文件路径或原始 JSON	サービス アカウントの JSON ファイルのパスまたは JSON 本文	서비스 계정 JSON 경로 또는 원본 JSON	Путь к JSON сервисного аккаунта или текст JSON
+Paste JSON or drop/type C:\keys\service-account.json	Dán JSON, thả tệp hoặc nhập C:\keys\service-account.json	Pega el JSON, arrastra un archivo o escribe C:\keys\service-account.json	粘贴 JSON、拖入文件或输入 C:\keys\service-account.json	JSON を貼り付けるか、ファイルをドロップするか、C:\keys\service-account.json を入力	JSON을 붙여넣거나 파일을 놓거나 C:\keys\service-account.json 입력	Вставьте JSON, перетащите файл или введите C:\keys\service-account.json
+Connecting...	Đang kết nối...	Conectando...	正在连接…	接続中…	연결 중…	Подключение…
+Connect Service Account	Kết nối tài khoản dịch vụ	Conectar cuenta de servicio	连接服务账号	サービス アカウントを接続	서비스 계정 연결	Подключить сервисный аккаунт
+Accounts	Tài khoản	Cuentas	账号	アカウント	계정	Аккаунты
+Connected	Đã kết nối	Conectado	已连接	接続済み	연결됨	Подключено
+This PC Active	This PC đang hoạt động	Este equipo está activo	“此电脑”已启用	「PC」への表示が有効	‘내 PC’ 표시 활성	«Этот компьютер» активен
+Links (.gdoc)	Liên kết (.gdoc)	Enlaces (.gdoc)	链接（.gdoc）	リンク（.gdoc）	링크(.gdoc)	Ссылки (.gdoc)
+Office Export	Xuất sang Office	Exportación a Office	导出为 Office	Office 形式で書き出す	Office 형식으로 내보내기	Экспорт в Office
+Enabled	Đang bật	Activado	已开启	オン	켜짐	Включено
+MCP installed	Đã cài MCP	MCP instalado	已安装 MCP	MCP インストール済み	MCP 설치됨	MCP установлен

@@ -1,5 +1,6 @@
 //! Centered AI Support Prompt modal matching the version-pinned llm.txt & CHANGELOG prompt template.
 
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     bento_card_with_header, pill_button, BentoLayerAccent, ButtonVariant, IconKind,
@@ -32,6 +33,8 @@ pub fn render_support_modal(
     top_bar_bottom: f32,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ctx);
+    let t = |key| translate(lang, key);
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         actions.push(UiAction::ToggleSupportModal(Some(false)));
         return;
@@ -53,9 +56,8 @@ pub fn render_support_modal(
 
     let ver = env!("CARGO_PKG_VERSION");
     let prompt = build_support_prompt(ver);
-    let subtitle = format!(
-        "Includes your installed version (v{ver}), an exact-release guide link, and a safe fallback for version mismatches."
-    );
+    let subtitle = t("Includes your installed version (v{version}), an exact-release guide link, and a safe fallback for version mismatches.")
+        .replace("{version}", ver);
     let modal_w = (overlay.width() - 64.0).clamp(320.0, 680.0);
     let center_offset_y = (top_y - screen.min.y) * 0.5;
     let max_body_h = (overlay.height() - 64.0 - 170.0).clamp(120.0, 320.0);
@@ -71,14 +73,14 @@ pub fn render_support_modal(
                 ui,
                 pal,
                 BentoLayerAccent::Dual,
-                "Example support prompt",
+                t("Example support prompt"),
                 Some(&subtitle),
                 |ui| {
                     if pill_button(
                         ui,
                         pal,
                         Some(IconKind::Copy),
-                        "Copy",
+                        t("Copy"),
                         ButtonVariant::Primary,
                         true,
                         true,
@@ -116,7 +118,7 @@ pub fn render_support_modal(
                             ui,
                             pal,
                             Some(IconKind::External),
-                            "Open llm.txt",
+                            t("Open llm.txt"),
                             ButtonVariant::TactilePill,
                             true,
                             true,
@@ -129,7 +131,7 @@ pub fn render_support_modal(
                             ui,
                             pal,
                             Some(IconKind::Terminal),
-                            "View App Logs",
+                            t("View App Logs"),
                             ButtonVariant::Default,
                             true,
                             true,
@@ -145,7 +147,7 @@ pub fn render_support_modal(
                                 ui,
                                 pal,
                                 Some(IconKind::Close),
-                                "Close",
+                                t("Close"),
                                 ButtonVariant::Default,
                                 true,
                                 true,

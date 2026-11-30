@@ -20,17 +20,31 @@ impl Bridge {
         mutate: impl FnOnce(&mut Settings),
         after_update: impl FnOnce(&Settings) -> Result<(), String>,
     ) -> Result<AppStateResponse, String> {
-        let next = {
-            let mut g = self.ctrl.lock().expect("controller lock");
-            let mut updated = g.settings.clone();
-            mutate(&mut updated);
-            g.handle(AppCommand::UpdateSettings(updated.clone()));
-            updated
-        };
-        after_update(&next)?;
-        if let Some(dir) = &self.config_dir {
-            save_settings(dir, &next).map_err(str_err)?;
+        let _update = self
+            .settings_update_lock
+            .lock()
+            .expect("settings update lock");
+        let previous = self.with_controller(|controller| controller.settings.clone());
+        let mut next = previous.clone();
+        mutate(&mut next);
+        #[cfg(windows)]
+        let change_registration =
+            self.manage_windows_startup && previous.autostart != next.autostart;
+        #[cfg(windows)]
+        if change_registration {
+            opendrive_platform::set_autostart(next.autostart).map_err(str_err)?;
         }
+        let saved = self
+            .config_dir
+            .as_ref()
+            .map_or(Ok(()), |dir| save_settings(dir, &next).map_err(str_err));
+        #[cfg(windows)]
+        if saved.is_err() && change_registration {
+            opendrive_platform::set_autostart(previous.autostart).map_err(str_err)?;
+        }
+        saved?;
+        after_update(&next)?;
+        self.handle_blocking(AppCommand::UpdateSettings(next));
         Ok(self.state_snapshot())
     }
 

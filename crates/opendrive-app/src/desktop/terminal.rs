@@ -1,6 +1,7 @@
 //! In-app Terminal view with Tab 1 (PowerShell-style live console) & Tab 2 (structured App Logs with OD-* codes).
 
 use crate::design::formatters::StatusTone;
+use crate::design::i18n::{language, tr, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     bento_card_with_header, pill_button, singleline_input, status_pill, BentoLayerAccent,
@@ -81,7 +82,7 @@ fn render_console_tab(ui: &mut egui::Ui, pal: &ThemePalette, entries: &[&AppLogE
                 .show(ui, |ui| {
                     if entries.is_empty() {
                         ui.label(
-                            RichText::new("No console log output captured yet.")
+                            RichText::new(tr(ui, "No console log output captured yet."))
                                 .size(12.0)
                                 .monospace()
                                 .color(Color32::from_rgb(0x94, 0xa3, 0xb8)),
@@ -117,7 +118,7 @@ fn render_app_logs_tab(ui: &mut egui::Ui, pal: &ThemePalette, entries: &[&AppLog
         .show(ui, |ui| {
             if entries.is_empty() {
                 ui.label(
-                    RichText::new("No matching app log entries.")
+                    RichText::new(tr(ui, "No matching app log entries."))
                         .size(13.0)
                         .color(pal.text_muted),
                 );
@@ -186,6 +187,8 @@ pub fn render_terminal_panel(
     app: &mut ControlCenterApp,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ui.ctx());
+    let t = |key| translate(lang, key);
     let all_entries = app_log_hub().snapshot();
     let filtered = filter_log_entries(&all_entries, &app.terminal);
     egui::CentralPanel::default()
@@ -201,32 +204,32 @@ pub fn render_terminal_panel(
                 ui,
                 pal,
                 BentoLayerAccent::Cyan,
-                "Terminal & Diagnostic Logs",
-                Some("Credentials and tokens are masked automatically. Share App Logs or AI prompt for troubleshooting."),
+                t("Terminal & Diagnostic Logs"),
+                Some(t("Credentials and tokens are masked automatically. Share App Logs or AI prompt for troubleshooting.")),
                 |ui| {
-                    if pill_button(ui, pal, Some(IconKind::ArrowLeft), "Back", ButtonVariant::Default, true, true) {
+                    if pill_button(ui, pal, Some(IconKind::ArrowLeft), t("Back"), ButtonVariant::Default, true, true) {
                         hdr_actions.push(UiAction::ToggleTerminal(Some(false)));
                     }
-                    if pill_button(ui, pal, Some(IconKind::Trash), "Clear", ButtonVariant::Danger, true, !all_entries.is_empty()) {
+                    if pill_button(ui, pal, Some(IconKind::Trash), t("Clear"), ButtonVariant::Danger, true, !all_entries.is_empty()) {
                         hdr_actions.push(UiAction::ClearLogs);
                     }
-                    if pill_button(ui, pal, Some(IconKind::Copy), "Copy Logs", ButtonVariant::Primary, true, !filtered.is_empty()) {
+                    if pill_button(ui, pal, Some(IconKind::Copy), t("Copy Logs"), ButtonVariant::Primary, true, !filtered.is_empty()) {
                         hdr_actions.push(UiAction::CopyLogs);
                     }
                 },
                 |ui| {
                     ui.horizontal_wrapped(|ui| {
-                        if pill_button(ui, pal, Some(IconKind::Terminal), "Terminal Log", ButtonVariant::Toggle { selected: app.terminal.active_tab == TerminalTab::Console }, true, true) {
+                        if pill_button(ui, pal, Some(IconKind::Terminal), t("Terminal Log"), ButtonVariant::Toggle { selected: app.terminal.active_tab == TerminalTab::Console }, true, true) {
                             actions.push(UiAction::SetTerminalTab(TerminalTab::Console));
                         }
-                        if pill_button(ui, pal, Some(IconKind::List), "App Logs", ButtonVariant::Toggle { selected: app.terminal.active_tab == TerminalTab::AppLogs }, true, true) {
+                        if pill_button(ui, pal, Some(IconKind::List), t("App Logs"), ButtonVariant::Toggle { selected: app.terminal.active_tab == TerminalTab::AppLogs }, true, true) {
                             actions.push(UiAction::SetTerminalTab(TerminalTab::AppLogs));
                         }
                         if app.terminal.active_tab == TerminalTab::AppLogs {
                             for (lvl, lbl) in [
-                                (LogFilterLevel::All, "All"),
-                                (LogFilterLevel::WarnPlus, "Warn+"),
-                                (LogFilterLevel::ErrorOnly, "Errors"),
+                                (LogFilterLevel::All, t("All")),
+                                (LogFilterLevel::WarnPlus, t("Warn+")),
+                                (LogFilterLevel::ErrorOnly, t("Errors")),
                             ] {
                                 if pill_button(ui, pal, None, lbl, ButtonVariant::Toggle { selected: app.terminal.level_filter == lvl }, true, true) {
                                     app.terminal.level_filter = lvl;
@@ -236,7 +239,7 @@ pub fn render_terminal_panel(
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.add_sized(
                                 [220.0, 28.0],
-                                singleline_input(&mut app.terminal.search_query, "Filter logs or OD-* code..."),
+                                singleline_input(&mut app.terminal.search_query, t("Filter logs or OD-* code...")),
                             );
                         });
                     });
@@ -271,11 +274,17 @@ impl ControlCenterApp {
             TerminalTab::AppLogs => format_app_logs_text(&filtered),
         };
         self.pending_clipboard = Some(text);
-        self.set_ok("Copied masked logs to clipboard");
+        self.set_ok(translate(
+            self.state.settings.ui_language,
+            "Copied masked logs to clipboard",
+        ));
     }
 
     pub(crate) fn copy_support_prompt(&mut self) {
         self.pending_clipboard = Some(build_support_prompt(env!("CARGO_PKG_VERSION")));
-        self.set_ok("Copied support prompt to clipboard");
+        self.set_ok(translate(
+            self.state.settings.ui_language,
+            "Copied support prompt to clipboard",
+        ));
     }
 }

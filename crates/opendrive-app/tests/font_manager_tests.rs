@@ -14,7 +14,7 @@ use opendrive_app::runtime::font_import::{
 use opendrive_app::runtime::fonts::{
     discover_fonts_in_dirs, resolve_font_bytes, validate_font_bytes, DiscoveredFont,
 };
-use opendrive_core::{load_settings, Settings};
+use opendrive_core::{load_settings, Settings, UiLanguage};
 use opendrive_store::Store;
 use opendrive_sync::SyncEngine;
 use std::io::{Read, Write};
@@ -128,9 +128,9 @@ fn font_validation_discovery_and_import_work() {
     assert!(import_google_font_family("   ", &css_base, &g_dir).is_err());
 
     let ctx = egui::Context::default();
-    apply_ui_font(&ctx, Some(&family), Some(ttf));
-    apply_ui_font(&ctx, Some(&family), Some(vec![])); // same key -> cached no-op
-    apply_ui_font(&ctx, None, None);
+    apply_ui_font(&ctx, Some(&family), Some(ttf), UiLanguage::English);
+    apply_ui_font(&ctx, Some(&family), Some(vec![]), UiLanguage::English); // same key -> cached no-op
+    apply_ui_font(&ctx, None, None, UiLanguage::English);
 
     let _ = DiscoveredFont {
         family,

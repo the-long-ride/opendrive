@@ -8,11 +8,11 @@ summary: "Cross-platform virtual filesystem adapters bridging Linux FUSE3, macOS
 tags: ["vfs", "fuse3", "nfs3", "cfapi", "linux", "macos", "windows"]
 source_paths: ["crates/opendrive-fs-linux/src/fuse_helpers.rs", "crates/opendrive-fs-linux/src/fuse_sys.rs", "crates/opendrive-fs-linux/src/inode_table.rs", "crates/opendrive-fs-linux/src/lib.rs", "crates/opendrive-fs-macos/src/lib.rs", "crates/opendrive-fs-macos/src/nfs_backend.rs", "crates/opendrive-fs-macos/src/nfs_vfs.rs", "crates/opendrive-fs-macos/tests/macos_coverage_tests.rs", "crates/opendrive-fs-macos/tests/nfs_vfs_tests.rs", "crates/opendrive-fs-windows/src/cfapi_placeholders.rs", "crates/opendrive-fs-windows/src/cfapi_sys.rs", "crates/opendrive-fs-windows/src/lib.rs", "crates/opendrive-fs-windows/src/provider.rs", "crates/opendrive-fs-windows/tests/windows_coverage_tests.rs", "crates/opendrive-fs-windows/tests/windows_vfs_tests.rs"]
 related_specs: ["architecture.workspace-overview", "workflow.sync-hydration-conflicts", "interface.cli-http-bridge"]
-last_doc_update_at: "2026-11-27T06:40:00Z"
-last_verified_at: "2026-11-27T06:40:00Z"
-last_verified_code_commit: "91d18b7a858b4edc92690c91562150ceb6622d5a"
-last_source_change_commit: "375147183a37010b7d5c8bd91768ec7c3dd44fab"
-last_source_change_at: "2026-11-26T19:20:18+07:00"
+last_doc_update_at: "2026-11-30T05:55:01.765Z"
+last_verified_at: "2026-11-30T05:55:01.765Z"
+last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
+last_source_change_commit: "4f7f5ded93d7a04ee3f01665455add5f92d38c1a"
+last_source_change_at: "2026-11-27T13:53:15+07:00"
 source_fingerprint: "sha256:7122f0a8a38759368666ea0efa9a7440fdf5ba3dd1795926cf5c36d35db6f982"
 ---
 
@@ -41,6 +41,8 @@ Translates OS-native virtual filesystem callbacks on Linux (`opendrive-fs-linux`
 - `ProviderBridge` (`ProviderBridge::new` defaults `root_node = 0`; `ProviderBridge::with_root(engine, root_node)` and `root_node()`) caches `PathBuf` -> `NodeId` mappings and wraps `VfsEngine` operations (`fetch_placeholders`, `fetch_data`, `lookup_child`, `create_entry`, `write_data`, `rename_entry`, `delete_entry`, `set_pinned`) returning `String` errors.
 - Under `#[cfg(windows)]`, `CfSyncFilter` implements `cloud_filter::filter::SyncFilter`, stripping `\\?\` extended-path prefixes in `rel_path`, resolving `NodeId` from 8-byte little-endian `request.file_blob()` or walking relative path components starting from `self.bridge.root_node()` (so empty relative path resolves to `root_node()` rather than `0`). `fetch_data` aligns reads to `CF_BLOCK_ALIGN` (4096 bytes) clamped to `file_size`, streams in `CF_CHUNK_SIZE` (1 MiB) chunks via `ticket.write_at`, and fails tickets with `MetadataCorrupt`, `NetworkUnavailable`, or `Unsuccessful`. `fetch_placeholders` returns `Err(CloudErrorKind::NetworkUnavailable)` when `ProviderBridge::fetch_placeholders` fails, sanitizes invalid Windows filenames and deduplicates case-insensitive collisions (`cfapi_placeholders.rs`), converts/updates already-existing local folders/files (`ensure_existing_placeholder` opening via `.write_access()` and checking `matches!(ph.info(), Ok(Some(_)))` before choosing `UpdateOptions` vs `ConvertOptions` with `has_children()` + logging `tracing::warn!` on errors), and passes missing entries in batches of `PLACEHOLDER_BATCH_SIZE` (64). `CfSyncFilter` also implements `dehydrate`, `delete`, and `rename`. `cfapi_sys.rs` + `cfapi_placeholders.rs` expose `connect_sync_root`, `unregister_account_sync_root`, `reconcile_placeholder_dirs`, `reconcile_placeholder_entries`, and `dehydrate_placeholder` (likewise using `.write_access()` and `Ok(Some(_))`); `lib.rs` exposes `SYNC_ROOT_PROVIDER`, `try_dehydrate_placeholder`, `unregister_os_sync_root`, `unregister_os_sync_root_by_account`, and `unregister_all_opendrive_roots`.
 
+- Targeted Windows cleanup reconstructs the registered CFAPI root ID from the OpenDrive provider, current-user SID, and sanitized account name. It can unregister that account root without deleting the sync folder.
+
 ## Code map
 - `crates/opendrive-fs-linux/src/lib.rs` — `FuseFrontend`, cross-platform `mount` stub, and non-Linux unit tests.
 - `crates/opendrive-fs-linux/src/inode_table.rs` — `InodeTable` (`1 -> NodeId(0)` mapping, permissions, 512-byte block calculation) and unit tests.
@@ -57,7 +59,7 @@ Translates OS-native virtual filesystem callbacks on Linux (`opendrive-fs-linux`
 - `crates/opendrive-fs-windows/tests/{windows_coverage_tests,windows_vfs_tests}.rs` — Integration tests for `ProviderBridge` error propagation, multi-root registration, deterministic `LiveRootGuard` cleanup + non-Windows `unregister_all_opendrive_roots` / `unregister_os_sync_root_by_account` coverage, and Windows `connect_live` error paths.
 
 ## Verification
-- `opendrive-fs-linux`, `opendrive-fs-macos`, and `opendrive-fs-windows`: all unit and integration suites (`cargo test --workspace --locked`) pass; `fuse_sys.rs` and `cfapi_sys.rs` are excluded from `llvm-cov` in `scripts/test-coverage-rust.mjs`.
+- The Windows release gate exercises matching host paths and shared adapter fixtures. Native Linux FUSE and macOS mount behavior require verification on their respective hosts. `fuse_sys.rs` and `cfapi_sys.rs` are excluded from `llvm-cov` in `scripts/test-coverage-rust.mjs`.
 
 ## Related documentation
 - [Workspace overview](../architecture/workspace-overview.md)

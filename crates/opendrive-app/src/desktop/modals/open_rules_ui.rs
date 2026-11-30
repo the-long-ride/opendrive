@@ -1,5 +1,6 @@
 //! Open With Rules search, collapsible card editor, and saved rule cards for Settings modal.
 
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     pill_button, pill_button_tip, singleline_input, ButtonVariant, IconKind,
@@ -24,10 +25,12 @@ fn render_rule_editor_card(
     draft: &mut OpenRuleDraft,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ui.ctx());
+    let t = |key| translate(lang, key);
     let title = if draft.editing_index.is_some() {
-        "Edit Open With Rule"
+        t("Edit Open With Rule")
     } else {
-        "New Open With Rule"
+        t("New Open With Rule")
     };
     Frame::new()
         .fill(pal.card_bg)
@@ -50,7 +53,7 @@ fn render_rule_editor_card(
                         ui,
                         pal,
                         Some(IconKind::Check),
-                        "Save",
+                        t("Save"),
                         ButtonVariant::Primary,
                         true,
                         true,
@@ -61,7 +64,7 @@ fn render_rule_editor_card(
                         ui,
                         pal,
                         Some(IconKind::Close),
-                        "Cancel",
+                        t("Cancel"),
                         ButtonVariant::Default,
                         true,
                         true,
@@ -82,7 +85,7 @@ fn render_rule_editor_card(
                     Layout::top_down(Align::Min),
                     |ui| {
                         ui.label(
-                            RichText::new("Extension / Group")
+                            RichText::new(t("Extension / Group"))
                                 .size(11.5)
                                 .color(pal.text_muted),
                         );
@@ -98,7 +101,7 @@ fn render_rule_editor_card(
                     Layout::top_down(Align::Min),
                     |ui| {
                         ui.label(
-                            RichText::new("Application")
+                            RichText::new(t("Application"))
                                 .size(11.5)
                                 .color(pal.text_muted),
                         );
@@ -118,7 +121,7 @@ fn render_rule_editor_card(
                             ui,
                             pal,
                             Some(IconKind::Folder),
-                            "Browse",
+                            t("Browse"),
                             ButtonVariant::Default,
                             true,
                             true,
@@ -142,6 +145,8 @@ pub fn render_open_rules_section(
     draft: &mut OpenRuleDraft,
     actions: &mut Vec<UiAction>,
 ) {
+    let lang = language(ui.ctx());
+    let t = |key| translate(lang, key);
     Frame::new()
         .fill(pal.card_alt)
         .stroke(Stroke::new(1.5, pal.card_border))
@@ -150,14 +155,14 @@ pub fn render_open_rules_section(
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.label(
-                RichText::new("Open With Rules (Custom Format Apps)")
+                RichText::new(t("Open With Rules (Custom Format Apps)"))
                     .size(14.0)
                     .strong()
                     .color(pal.text_primary),
             );
             ui.label(
                 RichText::new(
-                    "Match extensions (mp4, mkv), groups (@video, @image, @pdf, @audio, @code, @archive), or *.",
+                    t("Match extensions (mp4, mkv), groups (@video, @image, @pdf, @audio, @code, @archive), or *."),
                 )
                 .size(12.0)
                 .color(pal.text_muted),
@@ -167,15 +172,15 @@ pub fn render_open_rules_section(
                 let search_w = (ui.available_width() - 88.0).max(140.0);
                 ui.add_sized(
                     [search_w, 30.0],
-                    singleline_input(&mut draft.search_query, "Search extension or app..."),
+                    singleline_input(&mut draft.search_query, t("Search extension or app...")),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if pill_button_tip(
                         ui,
                         pal,
                         Some(IconKind::Plus),
-                        "Add",
-                        "Add a new Open With rule",
+                        t("Add"),
+                        t("Add a new Open With rule"),
                         ButtonVariant::Primary,
                         true,
                         true,
@@ -201,9 +206,9 @@ pub fn render_open_rules_section(
             ui.add_space(8.0);
             if filtered.is_empty() {
                 let msg = if rules.is_empty() {
-                    "No custom rules yet — system default launcher is used."
+                    t("No custom rules yet — system default launcher is used.")
                 } else {
-                    "No matching rules found."
+                    t("No matching rules found.")
                 };
                 ui.label(RichText::new(msg).size(12.0).color(pal.text_muted));
                 return;
@@ -242,8 +247,8 @@ pub fn render_open_rules_section(
                                     ui,
                                     pal,
                                     Some(IconKind::Trash),
-                                    "Remove",
-                                    "Remove this Open With rule",
+                                    t("Remove"),
+                                    t("Remove this Open With rule"),
                                     ButtonVariant::Danger,
                                     true,
                                     true,
@@ -254,8 +259,8 @@ pub fn render_open_rules_section(
                                     ui,
                                     pal,
                                     Some(IconKind::Edit),
-                                    "Edit",
-                                    "Edit this Open With rule",
+                                    t("Edit"),
+                                    t("Edit this Open With rule"),
                                     ButtonVariant::Default,
                                     true,
                                     true,

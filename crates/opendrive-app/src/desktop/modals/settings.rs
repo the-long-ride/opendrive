@@ -1,11 +1,13 @@
 //! Centered Settings Modal with OS/VFS/bandwidth/cache, Open With rules, and encrypted .odcred backup.
 
 use super::font_ui::{render_font_section, FontPickerDraft};
+use super::language_picker::language_picker;
 use super::open_rules_ui::{render_open_rules_section, OpenRuleDraft};
 use super::{
     render_about_footer, render_bandwidth_and_cache, render_vault_backup_section,
     render_version_changelog_link,
 };
+use crate::design::i18n::translate;
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     bento_card_with_header, pill_button, BentoLayerAccent, ButtonVariant, IconKind,
@@ -31,6 +33,7 @@ pub fn render_settings_modal(
     release_checking: bool,
     actions: &mut Vec<UiAction>,
 ) {
+    let t = |key| translate(state.settings.ui_language, key);
     if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
         actions.push(UiAction::ToggleSettings(Some(false)));
         return;
@@ -65,9 +68,12 @@ pub fn render_settings_modal(
                 ui,
                 pal,
                 BentoLayerAccent::Dual,
-                "OpenDrive Settings",
-                Some("Configure startup, virtual drive mapping, cache/bandwidth, fonts, open rules, and backups."),
-                |ui| render_version_changelog_link(ui, pal, &mut hdr_actions),
+                t("OpenDrive Settings"),
+                Some(t("Configure startup, virtual drive mapping, cache/bandwidth, fonts, open rules, and backups.")),
+                |ui| {
+                    render_version_changelog_link(ui, pal, &mut hdr_actions);
+                    language_picker(ui, state.settings.ui_language, &mut hdr_actions);
+                },
                 |ui| {
                     ScrollArea::vertical()
                         .max_height(max_body_h)
@@ -87,11 +93,11 @@ pub fn render_settings_modal(
                         });
                     ui.add_space(14.0);
                     ui.horizontal(|ui| {
-                        if pill_button(ui, pal, Some(IconKind::Purge), "Purge Unpinned Cache", ButtonVariant::Default, true, true) {
+                        if pill_button(ui, pal, Some(IconKind::Purge), t("Purge Unpinned Cache"), ButtonVariant::Default, true, true) {
                             actions.push(UiAction::PurgeCache);
                         }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if pill_button(ui, pal, Some(IconKind::Check), "Done", ButtonVariant::Primary, true, true) {
+                            if pill_button(ui, pal, Some(IconKind::Check), t("Done"), ButtonVariant::Primary, true, true) {
                                 actions.push(UiAction::ToggleSettings(Some(false)));
                             }
                         });
@@ -115,12 +121,13 @@ fn render_settings_body(
     actions: &mut Vec<UiAction>,
 ) {
     let settings = &state.settings;
+    let t = |key| translate(settings.ui_language, key);
     if setting_switch_row(
         ui,
         pal,
         settings.autostart,
-        "Autostart on Login",
-        "Launch OpenDrive automatically when signing in",
+        t("Autostart on Login"),
+        t("Launch OpenDrive automatically when signing in"),
         "",
     ) {
         actions.push(UiAction::ToggleAutostart);
@@ -128,14 +135,13 @@ fn render_settings_body(
 
     ui.add_space(10.0);
     let vd_supported = opendrive_platform::is_virtual_drive_supported();
-    let vd_title = "Show OpenDrive in This PC";
+    let vd_title = t("Show OpenDrive in This PC");
     let vd_sub = if vd_supported {
-        format!(
-            "Show {} with OpenDrive logo and cloud quota under This PC -> Devices and drives",
-            state.mount_root
-        )
+        t("Show {path} with OpenDrive logo and cloud quota under This PC → Devices and drives")
+            .replace("{path}", &state.mount_root)
     } else {
-        "Windows only — shows OpenDrive with cloud quota under This PC -> Devices and drives".into()
+        t("Windows only — shows OpenDrive with cloud quota under This PC → Devices and drives")
+            .into()
     };
     if setting_switch_row(
         ui,
@@ -154,8 +160,8 @@ fn render_settings_body(
         ui,
         pal,
         export_office,
-        "Export Google Docs as Office Files",
-        "Save Docs, Sheets, and Slides locally instead of .gdoc web links",
+        t("Export Google Docs as Office Files"),
+        t("Save Docs, Sheets, and Slides locally instead of .gdoc web links"),
         "",
     ) {
         actions.push(UiAction::SetDocsMode(if export_office {
@@ -170,8 +176,8 @@ fn render_settings_body(
         ui,
         pal,
         settings.explorer_folder_cache,
-        "Cache Explorer Folder Paths",
-        "Keep visited folders cached when navigating back and forth until you update or refresh",
+        t("Cache Explorer Folder Paths"),
+        t("Keep visited folders cached when navigating back and forth until you update or refresh"),
         "",
     ) {
         actions.push(UiAction::ToggleExplorerFolderCache);
@@ -185,23 +191,25 @@ fn render_settings_body(
             pal,
             settings.check_updates,
             true,
-            "Check for GitHub Releases: notify when a newer release is published",
+            t("Notify when a newer release is published (off by default)"),
         ) {
             actions.push(UiAction::ToggleCheckUpdates);
         }
         ui.add_space(6.0);
         ui.vertical(|ui| {
             ui.label(
-                RichText::new("Check for GitHub Releases")
+                RichText::new(t("Check for GitHub Releases"))
                     .size(14.5)
                     .strong()
                     .color(pal.text_primary),
             );
             ui.add(
                 egui::Label::new(
-                    RichText::new("Notify when a newer release is published (off by default)")
-                        .size(12.5)
-                        .color(pal.text_muted),
+                    RichText::new(t(
+                        "Notify when a newer release is published (off by default)",
+                    ))
+                    .size(12.5)
+                    .color(pal.text_muted),
                 )
                 .wrap(),
             );
@@ -216,7 +224,7 @@ fn render_settings_body(
                 ui,
                 pal,
                 Some(IconKind::Refresh),
-                lbl,
+                t(lbl),
                 ButtonVariant::Default,
                 true,
                 !release_checking,
@@ -225,6 +233,18 @@ fn render_settings_body(
             }
         });
     });
+
+    ui.add_space(10.0);
+    if setting_switch_row(
+        ui,
+        pal,
+        settings.explorer_details_panel,
+        t("Show Explorer Details Panel"),
+        t("Show the selected item's preview, metadata, and recent activity"),
+        "",
+    ) {
+        actions.push(UiAction::ToggleExplorerDetailsPanel);
+    }
 
     ui.add_space(12.0);
     render_bandwidth_and_cache(ui, pal, state, actions);
@@ -241,6 +261,10 @@ fn render_settings_body(
     render_open_rules_section(ui, pal, &settings.open_with_rules, rule_draft, actions);
     ui.add_space(12.0);
     render_vault_backup_section(ui, pal, vault, actions);
+    ui.add_space(10.0);
+    super::agents::render_agents(ui, pal, state, actions);
+    ui.add_space(10.0);
+    super::mcp_access::render_mcp_permissions(ui, pal, state, actions);
     ui.add_space(10.0);
     render_about_footer(ui, pal, actions);
 }

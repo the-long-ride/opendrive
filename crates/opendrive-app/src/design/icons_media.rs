@@ -123,15 +123,16 @@ pub(crate) fn paint_media_icon(painter: &egui::Painter, rect: Rect, icon: IconKi
             let needle = [(13.2, 6.8), (11.2, 11.2), (6.8, 13.2), (8.8, 8.8)];
             stroke_poly(painter, rect, &needle, true, s);
         }
-        IconKind::ArrowLeft => {
-            seg(painter, rect, (16.0, 10.0), (4.5, 10.0), s);
-            stroke_poly(
-                painter,
-                rect,
-                &[(9.5, 5.0), (4.5, 10.0), (9.5, 15.0)],
-                false,
-                s,
-            );
+        IconKind::ArrowLeft | IconKind::ArrowRight | IconKind::ArrowUp => {
+            let orient = |(x, y)| match icon {
+                IconKind::ArrowRight => (20.0 - x, y),
+                IconKind::ArrowUp => (20.0 - y, x),
+                _ => (x, y),
+            };
+            let tip = orient((4.5, 10.0));
+            seg(painter, rect, orient((16.0, 10.0)), tip, s);
+            seg(painter, rect, orient((9.5, 5.0)), tip, s);
+            seg(painter, rect, tip, orient((9.5, 15.0)), s);
         }
         IconKind::ChevronRight => stroke_poly(
             painter,

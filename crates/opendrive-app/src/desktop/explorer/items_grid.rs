@@ -231,7 +231,7 @@ pub(super) fn render_empty_items_state(
     ui.painter().text(
         empty_r.rect.center(),
         egui::Align2::CENTER_CENTER,
-        msg,
+        crate::design::i18n::tr(ui, msg),
         egui::FontId::proportional(13.5),
         pal.text_muted,
     );
@@ -270,7 +270,16 @@ fn attach_empty_actions(
     }
     if let Some(pl) = paste_label {
         resp.context_menu(|ui| {
-            let menu_w = 188.0;
+            let pl = crate::design::i18n::tr(ui, pl);
+            let menu_w = crate::design::widgets::pill_button_width(
+                ui,
+                pal,
+                Some(IconKind::Check),
+                pl,
+                true,
+                false,
+            )
+            .max(188.0);
             ui.set_min_width(menu_w);
             ui.set_max_width(menu_w);
             if menu_pill_button(

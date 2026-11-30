@@ -4,6 +4,7 @@ mod row;
 
 use self::row::render_account_row;
 use crate::design::formatters::format_account_storage;
+use crate::design::i18n::{language, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::tooltip::attach_smart_tooltip;
 use crate::design::widgets::{
@@ -68,6 +69,8 @@ pub(super) fn render_alias_editor(
     edit: &mut AliasEditDraft,
     actions: &mut Vec<UiAction>,
 ) {
+    let locale = language(ui.ctx());
+    let t = |key| translate(locale, key);
     let hint = default_account_alias("", &acct.email);
     Frame::new()
         .fill(pal.card_bg)
@@ -77,30 +80,38 @@ pub(super) fn render_alias_editor(
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Alias:").size(12.5).color(pal.text_muted));
+                ui.label(RichText::new(t("Alias:")).size(12.5).color(pal.text_muted));
                 let resp = ui.add_sized([180.0, 28.0], singleline_input(&mut edit.nickname, &hint));
                 if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     actions.push(UiAction::SaveAlias);
                 }
-                let cb = ui.checkbox(&mut edit.rename_folder, "Also rename local mount folder");
+                let cb = ui.checkbox(&mut edit.rename_folder, t("Also rename local mount folder"));
                 attach_smart_tooltip(
                     &cb,
                     ui,
                     pal,
-                    "Rename the local mount folder on disk to match the updated alias",
+                    t("Rename the local mount folder on disk to match the updated alias"),
                 );
                 if pill_button(
                     ui,
                     pal,
                     Some(IconKind::Check),
-                    "Save",
+                    t("Save"),
                     ButtonVariant::Primary,
                     true,
                     true,
                 ) {
                     actions.push(UiAction::SaveAlias);
                 }
-                if pill_button(ui, pal, None, "Cancel", ButtonVariant::Default, true, true) {
+                if pill_button(
+                    ui,
+                    pal,
+                    None,
+                    t("Cancel"),
+                    ButtonVariant::Default,
+                    true,
+                    true,
+                ) {
                     actions.push(UiAction::CancelAlias);
                 }
             });
@@ -117,24 +128,30 @@ pub fn render_accounts_ledger(
     avatars: &HashMap<Uuid, egui::TextureHandle>,
     actions: &mut Vec<UiAction>,
 ) {
+    let locale = language(ui.ctx());
+    let t = |key| translate(locale, key);
     let count = state.accounts.len();
-    let count_meta = format!(
-        "{count} {}",
-        if count == 1 { "account" } else { "accounts" }
-    );
+    let count_meta = if locale == opendrive_core::UiLanguage::English {
+        format!(
+            "{count} {}",
+            if count == 1 { "account" } else { "accounts" }
+        )
+    } else {
+        format!("{}: {count}", t("Accounts"))
+    };
     let mut toggle_drawer_clicked = false;
     bento_card_with_header(
         ui,
         pal,
         BentoLayerAccent::Pink,
-        "Connected Accounts",
+        t("Connected Accounts"),
         None,
         |ui| {
             if pill_button(
                 ui,
                 pal,
                 Some(IconKind::Plus),
-                "Connect",
+                t("Connect"),
                 ButtonVariant::Primary,
                 true,
                 true,
@@ -146,25 +163,29 @@ pub fn render_accounts_ledger(
         },
         |ui| {
             if state.accounts.is_empty() {
-                check_bullet_row(ui, pal, "Multi-account sync into unified local mount roots");
-                ui.add_space(6.0);
                 check_bullet_row(
                     ui,
                     pal,
-                    &format!("Virtual filesystem rooted at {}", state.mount_root),
+                    t("Multi-account sync into unified local mount roots"),
                 );
                 ui.add_space(6.0);
                 check_bullet_row(
                     ui,
                     pal,
-                    "Sign in via Google browser OAuth (with Copy Link) or Service Account JSON",
+                    &format!("{} {}", t("Virtual filesystem rooted at"), state.mount_root),
+                );
+                ui.add_space(6.0);
+                check_bullet_row(
+                    ui,
+                    pal,
+                    t("Sign in via Google browser OAuth (with Copy Link) or Service Account JSON"),
                 );
                 ui.add_space(14.0);
                 if pill_button(
                     ui,
                     pal,
                     Some(IconKind::Plus),
-                    "Add First Account",
+                    t("Add First Account"),
                     ButtonVariant::TactilePill,
                     false,
                     true,

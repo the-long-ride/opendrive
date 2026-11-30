@@ -1,5 +1,6 @@
 //! Minimal frameless draggable native bar with non-selectable title, Theme switch, icon-only Sync toggle & Settings clone, divider, and window chrome.
 
+use crate::design::i18n::tr;
 use crate::design::logo::paint_logo;
 use crate::design::theme::{ThemeMode, ThemePalette};
 use crate::design::widgets::{pill_button, vertical_divider, ButtonVariant, IconKind};
@@ -66,6 +67,7 @@ fn render_theme_switch(
         ThemeMode::DarkStudio => (IconKind::ThemeColor, "Color"),
         ThemeMode::ColorPop => (IconKind::ThemeMono, "Dark"),
     };
+    let theme_lbl = tr(ui, theme_lbl);
     if pill_button(
         ui,
         pal,

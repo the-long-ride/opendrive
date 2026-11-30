@@ -4,7 +4,7 @@ use opendrive_core::{
     accounts_path, credentials_path, default_account_alias, load_accounts, load_credentials,
     load_settings, sanitize_folder_segment, save_accounts, save_credentials, save_settings,
     settings_path, Account, AccountManager, AccountStatus, AppCommand, AppController, AppEvent,
-    CoreError, CredentialSet, DocsMode, Settings,
+    CoreError, CredentialSet, DocsMode, Settings, UiLanguage,
 };
 use uuid::Uuid;
 
@@ -76,12 +76,15 @@ fn account_manager_and_io_roundtrip() {
         ignored_release_version: Some("v0.2.0".into()),
         open_with_rules: Vec::new(),
         explorer_folder_cache: true,
+        explorer_details_panel: false,
+        explorer_activity_accounts: [acct_id].into_iter().collect(),
+        mcp_write_accounts: [acct_id].into_iter().collect(),
         ui_font_family: Some("Inter".into()),
+        ui_language: UiLanguage::Vietnamese,
     };
     save_settings(&dir, &settings).unwrap();
     assert!(settings_path(&dir).exists());
     assert_eq!(load_settings(&dir).unwrap(), settings);
-
     save_accounts(&dir, &[]).unwrap();
     save_credentials(&dir, &[]).unwrap();
     let _ = std::fs::remove_dir_all(&dir);

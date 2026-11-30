@@ -1,86 +1,92 @@
 //! Full-viewport Google Drive-inspired Cloud Explorer split layout and per-account session state.
 
+mod account_navigation;
 mod cache;
+pub mod collaboration;
+mod collaboration_results;
+mod collaboration_ui;
+mod confirm_delete_ui;
+mod favorite_editor;
+pub mod favorites;
+mod favorites_ui;
+mod favorites_view;
 pub mod file_ops_modal;
 pub mod file_ops_ui;
+pub(crate) mod inspector;
+mod inspector_layout;
+mod inspector_ui;
+mod item_visuals;
 pub mod items;
 mod items_grid;
 pub mod jobs;
 pub mod list_header;
+pub(crate) mod local_files;
+mod main_pane;
+pub(crate) mod navigation;
+mod scope_list;
+mod scope_nav;
+mod scope_selection;
 pub mod selection;
 pub mod sidebar;
 pub mod toolbar;
 mod toolbar_actions;
+pub mod trash;
+mod trash_confirmation;
+mod trash_mutation;
+mod trash_ui;
 
 pub(crate) use self::file_ops_modal::{handle_explorer_file_op_action, render_explorer_modal};
 pub use self::file_ops_modal::{ExplorerClipboard, ExplorerModal};
-use self::items::render_items_pane;
+use self::item_visuals::{item_frame, media_icon_and_color, paint_entry_icon};
 pub use self::list_header::ExplorerSortColumn;
-use self::selection::handle_explorer_shortcuts;
+use self::main_pane::render_main_pane;
+pub use self::navigation::ExplorerNavigation;
 use self::sidebar::render_explorer_sidebar;
-use self::toolbar::render_explorer_toolbar;
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::IconKind;
 use crate::desktop::{ControlCenterApp, UiAction};
 use crate::runtime::explorer_ops::ExplorerEntry;
 use eframe::egui::{self, Align, Color32, Frame, Layout, Margin, Stroke, Vec2};
-use opendrive_core::MediaKind;
 use opendrive_sync::NodeId;
 use std::collections::HashMap;
 use uuid::Uuid;
-
-pub(super) fn media_icon_and_color(
-    pal: &ThemePalette,
-    entry: &ExplorerEntry,
-) -> (IconKind, Color32) {
-    match entry.media_kind {
-        MediaKind::Folder => (IconKind::Folder, pal.accent_blue),
-        MediaKind::Image => (IconKind::Image, pal.pop_pink),
-        MediaKind::Video => (IconKind::Video, pal.accent_coral),
-        MediaKind::Pdf => (IconKind::Pdf, pal.accent_coral),
-        MediaKind::Audio => (IconKind::Audio, pal.pop_cyan),
-        MediaKind::NativeDoc => (IconKind::DocSheet, pal.ok_fg),
-        MediaKind::Archive => (IconKind::Folder, pal.warn_fg),
-        MediaKind::CodeText | MediaKind::Other => (IconKind::FileText, pal.text_muted),
-    }
-}
-
-pub(super) fn item_frame(pal: &ThemePalette, selected: bool, radius: u8, margin: Margin) -> Frame {
-    let (fill, stroke) = if selected {
-        (pal.accent_blue_tint, Stroke::new(1.5, pal.accent_blue))
-    } else {
-        (pal.card_alt, Stroke::new(1.5, pal.card_border))
-    };
-    Frame::new()
-        .fill(fill)
-        .stroke(stroke)
-        .corner_radius(egui::CornerRadius::same(radius))
-        .inner_margin(margin)
-}
-
-pub(super) fn paint_entry_icon(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    entry: &ExplorerEntry,
-    sz: f32,
-) {
-    let (icon, col) = media_icon_and_color(pal, entry);
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(sz), egui::Sense::hover());
-    crate::design::widgets::paint_icon(ui.painter(), rect, icon, col);
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ExplorerScope {
     #[default]
     MyDrive,
     SharedWithMe,
+    Favorites,
+    Trash,
 }
 
 impl ExplorerScope {
+    const ALL: [Self; 4] = [
+        Self::MyDrive,
+        Self::SharedWithMe,
+        Self::Favorites,
+        Self::Trash,
+    ];
+
+    fn icon(self) -> IconKind {
+        match self {
+            Self::MyDrive => IconKind::Folder,
+            Self::SharedWithMe => IconKind::Cloud,
+            Self::Favorites => IconKind::Star,
+            Self::Trash => IconKind::Trash,
+        }
+    }
+
+    pub(super) fn is_virtual(self) -> bool {
+        matches!(self, Self::Favorites | Self::Trash)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::MyDrive => "My Drive",
             Self::SharedWithMe => "Shared with me",
+            Self::Favorites => "Favorites",
+            Self::Trash => "Trash",
         }
     }
 }
@@ -110,6 +116,11 @@ pub struct AccountExplorerSession {
 
 #[derive(Debug, Clone, Default)]
 pub struct ExplorerState {
+    inspector: inspector::InspectorState,
+    navigation: HashMap<Uuid, navigation::History>,
+    pub(crate) favorite_open_request: Option<Uuid>,
+    favorites: HashMap<Uuid, favorites_view::FavoritesView>,
+    trash: HashMap<Uuid, trash::TrashView>,
     pub open: bool,
     pub active_account_id: Option<Uuid>,
     pub view_mode: ExplorerViewMode,
@@ -117,6 +128,9 @@ pub struct ExplorerState {
     pub busy_accounts: HashMap<Uuid, usize>,
     pub clipboard: Option<ExplorerClipboard>,
     pub modal: Option<ExplorerModal>,
+    collaboration_link_request: Option<Uuid>,
+    pub(crate) local_files: local_files::LocalFolderScan,
+    pending_lists: HashMap<(Uuid, Option<NodeId>), usize>,
     pub(crate) last_item_click: Option<(Uuid, NodeId, egui::Pos2, f64)>,
 }
 
@@ -149,51 +163,6 @@ fn render_bento_pane(
     let mut child = ui.new_child(builder);
     child.set_clip_rect(inner);
     add_body(&mut child);
-}
-
-fn render_main_pane(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    app: &mut ControlCenterApp,
-    actions: &mut Vec<UiAction>,
-) {
-    let active_id = app.explorer.active_account_id;
-    let active_acct =
-        active_id.and_then(|id| app.state.accounts.iter().find(|a| a.id == id).cloned());
-    let is_busy = active_id.is_some_and(|id| app.explorer.is_busy(id));
-    let can_write = active_acct.as_ref().is_some_and(|a| !a.read_only);
-    let overlay_open = app.settings_open
-        || app.guide_open
-        || app.drawer_open
-        || app.support_open
-        || app.available_release.is_some()
-        || app.explorer.modal.is_some();
-    handle_explorer_shortcuts(ui.ctx(), &app.explorer, can_write, overlay_open, actions);
-    let view_mode = app.explorer.view_mode;
-    let clipboard = app.explorer.clipboard.clone();
-    let mut session = active_id.and_then(|id| app.explorer.sessions.get_mut(&id));
-    render_explorer_toolbar(
-        ui,
-        pal,
-        active_acct.as_ref(),
-        session.as_deref_mut(),
-        clipboard.as_ref(),
-        (view_mode, is_busy),
-        actions,
-    );
-    ui.add_space(6.0);
-    let div_rect = ui.allocate_space(Vec2::new(ui.available_width(), 1.5)).1;
-    ui.painter().rect_filled(div_rect, 0.0, pal.card_border);
-    ui.add_space(6.0);
-    render_items_pane(
-        ui,
-        pal,
-        active_acct.as_ref(),
-        session.as_deref(),
-        clipboard.as_ref(),
-        (view_mode, active_id, &mut app.explorer.last_item_click),
-        actions,
-    );
 }
 
 pub fn render_explorer_panel(

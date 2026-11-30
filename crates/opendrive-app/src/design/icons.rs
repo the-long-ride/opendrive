@@ -34,6 +34,8 @@ pub enum IconKind {
     Star,
     Explore,
     ArrowLeft,
+    ArrowRight,
+    ArrowUp,
     ChevronRight,
     ChevronUp,
     ChevronDown,
@@ -84,6 +86,25 @@ pub(crate) fn stroke_poly(
     if closed && pts.len() >= 2 {
         seg(painter, rect, pts[pts.len() - 1], pts[0], stroke);
     }
+}
+
+pub(crate) fn svg_icon_texture(ctx: &egui::Context, key: &str, svg: &[u8]) -> egui::TextureHandle {
+    let id = egui::Id::unique(("svg_icon_texture", key));
+    if let Some(texture) = ctx.data(|data| data.get_temp(id)) {
+        return texture;
+    }
+    let tree = resvg::usvg::Tree::from_data(svg, &resvg::usvg::Options::default())
+        .expect("embedded SVG icon");
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(32, 32).expect("icon dimensions");
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut pixmap.as_mut(),
+    );
+    let image = egui::ColorImage::from_rgba_premultiplied([32, 32], pixmap.data());
+    let texture = ctx.load_texture(key, image, egui::TextureOptions::LINEAR);
+    ctx.data_mut(|data| data.insert_temp(id, texture.clone()));
+    texture
 }
 
 pub fn paint_icon(painter: &egui::Painter, rect: Rect, icon: IconKind, color: Color32) {

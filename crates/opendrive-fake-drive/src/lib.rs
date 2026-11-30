@@ -1,8 +1,10 @@
 //! In-process fake Drive v3 state and HTTP server for tests.
 
+mod collaboration;
 mod extras;
 mod http;
 pub mod server;
+mod trash;
 mod types;
 
 pub use server::FakeDriveServer;
@@ -77,18 +79,14 @@ impl FakeDrive {
     pub fn list_children(&self, parent: &str) -> Vec<FakeFile> {
         let root_real = self.root_real_id();
         let is_root = parent == "root" || root_real.as_deref() == Some(parent);
-        let mut out: Vec<_> = self
-            .files
-            .lock()
-            .unwrap()
+        let files = self.files.lock().unwrap();
+        let mut out: Vec<_> = files
             .values()
             .filter(|f| {
-                !f.trashed
-                    && f.parents.iter().any(|p| {
-                        p == parent
-                            || (is_root
-                                && (p == "root" || root_real.as_deref() == Some(p.as_str())))
-                    })
+                f.parents.iter().any(|p| {
+                    p == parent
+                        || (is_root && (p == "root" || root_real.as_deref() == Some(p.as_str())))
+                }) && !trash::is_trashed(&files, f)
             })
             .cloned()
             .collect();

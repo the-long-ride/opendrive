@@ -152,6 +152,10 @@ CREATE TABLE IF NOT EXISTS nodes (
   last_access_ms INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_nodes_acct_drive ON nodes(account_id, drive_id) WHERE drive_id != '';
+CREATE TABLE IF NOT EXISTS node_sequence (
+  singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+  value INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS change_tokens (
   account_id TEXT PRIMARY KEY,
   page_token TEXT NOT NULL,
@@ -174,4 +178,19 @@ CREATE TABLE IF NOT EXISTS upload_queue (
   resumable_uri TEXT,
   base_revision TEXT
 );
+CREATE TABLE IF NOT EXISTS explorer_favorites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL,
+  parent_id INTEGER,
+  name TEXT NOT NULL,
+  target_drive_id TEXT,
+  UNIQUE(account_id, id),
+  FOREIGN KEY(account_id, parent_id)
+    REFERENCES explorer_favorites(account_id, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_favorites_account_parent
+  ON explorer_favorites(account_id, parent_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_favorites_folder_shortcut
+  ON explorer_favorites(account_id, COALESCE(parent_id, 0), target_drive_id)
+  WHERE target_drive_id IS NOT NULL;
 "#;

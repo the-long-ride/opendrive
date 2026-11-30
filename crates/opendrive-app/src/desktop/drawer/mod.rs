@@ -5,6 +5,7 @@ mod sections;
 pub(crate) use self::sections::render_oauth_pending;
 use self::sections::{render_browser_oauth_body, render_service_account_body};
 use crate::design::formatters::{ConnectAuthMode, NewAccountDraft};
+use crate::design::i18n::{language, tr, translate};
 use crate::design::theme::ThemePalette;
 use crate::design::widgets::{
     bento_card_with_header, pill_button, singleline_input, BentoLayerAccent, ButtonVariant,
@@ -23,9 +24,13 @@ pub(super) fn drawer_field(
     value: &mut String,
     hint: &str,
 ) {
-    ui.label(RichText::new(label).size(12.5).color(pal.text_muted));
+    ui.label(
+        RichText::new(tr(ui, label))
+            .size(12.5)
+            .color(pal.text_muted),
+    );
     let w = ui.available_width();
-    ui.add_sized([w, 32.0], singleline_input(value, hint));
+    ui.add_sized([w, 32.0], singleline_input(value, tr(ui, hint)));
 }
 
 pub(super) fn render_optional_fields(
@@ -33,6 +38,8 @@ pub(super) fn render_optional_fields(
     pal: &ThemePalette,
     draft: &mut NewAccountDraft,
 ) {
+    let locale = language(ui.ctx());
+    let t = |key| translate(locale, key);
     ui.columns(2, |cols| {
         drawer_field(
             &mut cols[0],
@@ -54,13 +61,13 @@ pub(super) fn render_optional_fields(
         ui,
         pal,
         draft.read_only,
-        "Mount as Read-Only",
-        "Block local file changes from uploading to Google Drive",
-        if draft.read_only {
+        t("Mount as Read-Only"),
+        t("Block local file changes from uploading to Google Drive"),
+        t(if draft.read_only {
             "Locked"
         } else {
             "Read-Write"
-        },
+        }),
     ) {
         draft.read_only = !draft.read_only;
     }
@@ -70,7 +77,7 @@ pub(super) fn render_form_error(ui: &mut egui::Ui, pal: &ThemePalette, form_erro
     if let Some(err) = form_error {
         ui.add_space(8.0);
         ui.label(
-            RichText::new(err)
+            RichText::new(tr(ui, err))
                 .size(12.5)
                 .strong()
                 .color(pal.accent_coral),
@@ -108,9 +115,11 @@ pub fn render_connect_modal(
             }
         });
 
+    let locale = language(ctx);
+    let t = |key| translate(locale, key);
     let heading = match reauth_target_name {
-        Some(name) => format!("Re-authenticate {name}"),
-        None => "Connect Google Drive Account".to_string(),
+        Some(name) => format!("{} {name}", t("Re-authenticate")),
+        None => t("Connect Google Drive Account").to_string(),
     };
     let modal_w = (overlay.width() - 64.0).clamp(320.0, 680.0);
     let center_offset_y = (top_y - screen.min.y) * 0.5;
@@ -130,14 +139,22 @@ pub fn render_connect_modal(
                 &heading,
                 None,
                 |ui| {
-                    if pill_button(ui, pal, None, "Cancel", ButtonVariant::Default, true, true) {
+                    if pill_button(
+                        ui,
+                        pal,
+                        None,
+                        t("Cancel"),
+                        ButtonVariant::Default,
+                        true,
+                        true,
+                    ) {
                         hdr_actions.push(UiAction::ToggleDrawer(Some(false)));
                     }
                     if pill_button(
                         ui,
                         pal,
                         Some(IconKind::Key),
-                        "Import Backup",
+                        t("Import Backup"),
                         ButtonVariant::Default,
                         true,
                         true,
@@ -148,7 +165,7 @@ pub fn render_connect_modal(
                         ui,
                         pal,
                         Some(IconKind::External),
-                        "Setup Guide",
+                        t("Setup Guide"),
                         ButtonVariant::Default,
                         true,
                         true,
@@ -168,7 +185,7 @@ pub fn render_connect_modal(
                                     ui,
                                     pal,
                                     Some(IconKind::External),
-                                    "Browser Sign-In",
+                                    t("Browser Sign-In"),
                                     ButtonVariant::Toggle {
                                         selected: draft.auth_mode == ConnectAuthMode::BrowserOAuth,
                                     },
@@ -182,7 +199,7 @@ pub fn render_connect_modal(
                                     ui,
                                     pal,
                                     Some(IconKind::Key),
-                                    "Service Account JSON (No Login)",
+                                    t("Service Account JSON (No Login)"),
                                     ButtonVariant::Toggle {
                                         selected: draft.auth_mode
                                             == ConnectAuthMode::ServiceAccount,

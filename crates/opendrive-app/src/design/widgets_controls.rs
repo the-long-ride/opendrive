@@ -1,114 +1,19 @@
 //! Interactive Image-2 Neo-Cel pill switches, tactile step sliders, quota bars, and layered Bento cards.
 
-use crate::design::formatters::StatusTone;
+pub use super::widgets_bento::{bento_card, bento_card_with_header, studio_card, BentoLayerAccent};
 use crate::design::icons::{paint_icon, IconKind};
 use crate::design::theme::ThemePalette;
 use crate::design::tooltip::attach_smart_tooltip;
-use crate::design::widgets::status_pill;
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, CursorIcon, Frame, Layout, Margin, Pos2, Rect, RichText,
-    Sense, Shape, Stroke, StrokeKind, Vec2,
+    self, Align, Color32, CornerRadius, CursorIcon, Layout, Pos2, Rect, RichText, Sense, Stroke,
+    StrokeKind, Vec2,
 };
-use eframe::epaint::RectShape;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BentoLayerAccent {
-    None,
-    Pink,
-    Cyan,
-    Dual,
-}
 
 fn rt(text: &str, size: f32, col: Color32) -> RichText {
     RichText::new(text).size(size).color(col)
 }
 
-pub fn studio_card(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    title: &str,
-    subtitle: Option<&str>,
-    right_pill: Option<(&str, StatusTone)>,
-    add_body: impl FnOnce(&mut egui::Ui),
-) {
-    let acc = BentoLayerAccent::None;
-    bento_card(ui, pal, acc, title, subtitle, right_pill, add_body);
-}
-
-pub fn bento_card(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    accent: BentoLayerAccent,
-    title: &str,
-    subtitle: Option<&str>,
-    right_pill: Option<(&str, StatusTone)>,
-    add_body: impl FnOnce(&mut egui::Ui),
-) {
-    let header_right = |ui: &mut egui::Ui| {
-        if let Some((pill_text, tone)) = right_pill {
-            status_pill(ui, pal, pill_text, tone);
-        }
-    };
-    bento_card_with_header(ui, pal, accent, title, subtitle, header_right, add_body);
-}
-
-pub fn bento_card_with_header(
-    ui: &mut egui::Ui,
-    pal: &ThemePalette,
-    accent: BentoLayerAccent,
-    title: &str,
-    subtitle: Option<&str>,
-    add_header_right: impl FnOnce(&mut egui::Ui),
-    add_body: impl FnOnce(&mut egui::Ui),
-) {
-    let pad = i8::from(accent != BentoLayerAccent::None) * 4;
-    let rounding = CornerRadius::same(12);
-    let back_slot = ui.painter().add(Shape::Noop);
-    let res = Frame::new().outer_margin(Margin::same(pad)).show(ui, |ui| {
-        Frame::new()
-            .fill(pal.card_bg)
-            .stroke(Stroke::new(1.5, pal.tactile_ink))
-            .corner_radius(rounding)
-            .inner_margin(Margin::same(18))
-            .show(ui, |ui| {
-                ui.set_min_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    ui.label(rt(title, 18.0, pal.text_primary).strong());
-                    ui.with_layout(Layout::right_to_left(Align::Center), add_header_right);
-                });
-                if let Some(sub) = subtitle {
-                    ui.add_space(3.0);
-                    ui.label(rt(sub, 12.5, pal.text_muted));
-                }
-                ui.add_space(10.0);
-                add_body(ui);
-            });
-    });
-    if accent == BentoLayerAccent::None {
-        return;
-    }
-    let card_rect = res.response.rect.shrink(pad as f32);
-    let layer = |dx: f32, dy: f32, fill: Color32| -> Shape {
-        let r = card_rect.translate(Vec2::new(dx, dy));
-        Shape::Rect(RectShape::new(
-            r,
-            rounding,
-            fill,
-            Stroke::NONE,
-            StrokeKind::Inside,
-        ))
-    };
-    let shapes = match accent {
-        BentoLayerAccent::Pink => vec![layer(3.5, 3.5, pal.pop_pink)],
-        BentoLayerAccent::Cyan => vec![layer(3.5, 3.5, pal.pop_cyan)],
-        BentoLayerAccent::Dual => vec![
-            layer(-2.5, -2.5, pal.pop_pink),
-            layer(2.5, 2.5, pal.pop_cyan),
-        ],
-        BentoLayerAccent::None => Vec::new(),
-    };
-    ui.painter().set(back_slot, Shape::Vec(shapes));
-}
+pub(crate) const TACTILE_SWITCH_SIZE: Vec2 = Vec2::new(46.0, 26.0);
 
 pub fn tactile_switch_tip(
     ui: &mut egui::Ui,
@@ -118,7 +23,7 @@ pub fn tactile_switch_tip(
     tooltip: &str,
 ) -> bool {
     let sense = enabled.then(Sense::click).unwrap_or(Sense::hover());
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(46.0, 26.0), sense);
+    let (rect, resp) = ui.allocate_exact_size(TACTILE_SWITCH_SIZE, sense);
     let (mut track_bg, mut thumb_fill) = if on {
         (pal.accent_blue, Color32::WHITE)
     } else {
@@ -146,6 +51,7 @@ pub fn tactile_switch_tip(
     p.circle_stroke(thumb_c, 8.5, Stroke::new(1.5, border));
 
     let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, enabled, on, tooltip));
     attach_smart_tooltip(&resp, ui, pal, tooltip);
     enabled && resp.clicked()
 }

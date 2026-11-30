@@ -5,6 +5,8 @@ mod drive_mount;
 mod explorer_quota;
 mod mount_cleanup;
 mod tray;
+#[cfg(windows)]
+mod windows_startup;
 
 pub use drive_letter::{
     drive_icon_reg_command, drive_label_reg_command, drive_mount_command, drive_unmount_command,
@@ -64,7 +66,11 @@ pub fn mount_root() -> Result<PathBuf> {
 }
 
 pub fn ensure_dirs() -> Result<()> {
-    for d in [config_dir()?, cache_dir()?, data_dir()?] {
+    ensure_dirs_at([config_dir()?, cache_dir()?, data_dir()?])
+}
+
+fn ensure_dirs_at(paths: [PathBuf; 3]) -> Result<()> {
+    for d in paths {
         std::fs::create_dir_all(&d).map_err(|e| PlatformError::Other(e.to_string()))?;
     }
     Ok(())
@@ -112,10 +118,18 @@ pub fn autostart_command(exe_path: &Path, enabled: bool) -> String {
 }
 
 pub fn set_autostart(enabled: bool) -> Result<()> {
-    let exe = std::env::current_exe().map_err(|e| PlatformError::Other(e.to_string()))?;
-    let cmd = autostart_command(&exe, enabled);
-    tracing::info!(enabled, %cmd, "configured autostart");
+    #[cfg(windows)]
+    windows_startup::set_enabled(enabled)
+        .map_err(|error| PlatformError::Other(format!("Update Windows startup: {error}")))?;
+    #[cfg(not(windows))]
+    tracing::info!(enabled, "saved autostart preference");
     Ok(())
+}
+
+#[cfg(windows)]
+pub fn autostart_enabled() -> Result<bool> {
+    windows_startup::enabled()
+        .map_err(|error| PlatformError::Other(format!("Read Windows startup: {error}")))
 }
 
 pub fn notify(title: &str, body: &str) -> Result<()> {
@@ -188,8 +202,22 @@ mod tests {
         assert!(on.contains("opendrive-app"));
         assert_ne!(on, off);
         notify("OpenDrive", "Synced").unwrap();
+        #[cfg(not(windows))]
         set_autostart(false).unwrap();
-        ensure_dirs().unwrap();
+    }
+
+    #[test]
+    fn creates_profile_directories_in_an_isolated_location() {
+        let root = std::env::temp_dir().join(format!("opendrive-dirs-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let dirs = [root.join("config"), root.join("cache"), root.join("data")];
+        ensure_dirs_at(dirs.clone()).unwrap();
+        assert!(dirs.iter().all(|dir| dir.is_dir()));
+        ensure_dirs_at(dirs.clone()).unwrap();
+        let blocker = dirs[0].join("blocked");
+        std::fs::write(&blocker, "fixture").unwrap();
+        assert!(ensure_dirs_at([blocker, dirs[1].clone(), dirs[2].clone()]).is_err());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

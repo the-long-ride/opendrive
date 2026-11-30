@@ -41,6 +41,9 @@ async fn handle_conn(
     if let Some(status) = drive.take_error() {
         return write_resp(&mut stream, status, "application/json", &[], b"{}").await;
     }
+    if let Some(delay) = drive.activity_delay(&req) {
+        tokio::time::sleep(delay).await;
+    }
     let (status, ctype, extra_headers, body) = dispatch(&req, &drive, port);
     write_resp(&mut stream, status, ctype, &extra_headers, &body).await
 }
@@ -50,7 +53,16 @@ fn dispatch(
     drive: &FakeDrive,
     port: u16,
 ) -> (u16, &'static str, Vec<(String, String)>, Vec<u8>) {
+    if let Some((status, body)) = drive.collaboration_response(req) {
+        return (
+            status,
+            "application/json",
+            vec![],
+            body.to_string().into_bytes(),
+        );
+    }
     match (req.method.as_str(), req.path.as_str()) {
+        ("POST", "/v2/activity:query") => json_ok(drive.activity_response(req)),
         ("GET", "/drive/v3/about") => {
             let a = drive.about();
             let mut user = json!({ "emailAddress": a.email, "displayName": a.display_name });
@@ -75,6 +87,9 @@ fn dispatch(
         }
         ("GET", "/drive/v3/files") => {
             let q = req.query.get("q").map(|s| s.as_str()).unwrap_or("");
+            if q.contains("trashed = true") {
+                return json_ok(drive.trash_page(req, extract_parent_from_q(q)));
+            }
             let items = if q.contains("sharedWithMe = true") {
                 drive.list_shared_with_me()
             } else if q.contains("not 'root' in parents") {
@@ -116,8 +131,18 @@ fn dispatch(
                 "newStartPageToken": new_tok.to_string(),
             }))
         }
-        ("POST", "/upload/drive/v3/files") => {
+        (method, path)
+            if (method == "POST" && path == "/upload/drive/v3/files")
+                || (method == "PATCH" && path.starts_with("/upload/drive/v3/files/")) =>
+        {
             let v: Value = serde_json::from_slice(&req.body).unwrap_or_default();
+            if v.get("id").is_some() {
+                return (400, "application/json", vec![], b"{}".to_vec());
+            }
+            let file_id = path.strip_prefix("/upload/drive/v3/files/");
+            if file_id.is_some_and(|id| drive.get_file(id).is_none()) {
+                return (404, "application/json", vec![], b"{}".to_vec());
+            }
             let name = v
                 .get("name")
                 .and_then(|x| x.as_str())
@@ -137,8 +162,7 @@ fn dispatch(
                         .collect()
                 })
                 .unwrap_or_default();
-            let file_id = v.get("id").and_then(|x| x.as_str()).map(str::to_string);
-            let sid = drive.create_upload_session(name, mime, parents, file_id);
+            let sid = drive.create_upload_session(name, mime, parents, file_id.map(str::to_string));
             let loc = format!("http://127.0.0.1:{port}/upload/session/{sid}");
             (
                 200,
@@ -166,6 +190,13 @@ fn dispatch(
                 return (200, "application/octet-stream", vec![], f.content);
             }
             let mut json = drive.file_to_json(&f);
+            if req
+                .query
+                .get("fields")
+                .is_some_and(|fields| fields.contains("capabilities("))
+            {
+                drive.add_file_details(&f, &mut json);
+            }
             if id == "root" {
                 if let Some(real) = drive.root_real_id() {
                     json["id"] = Value::String(real);
@@ -213,10 +244,18 @@ fn dispatch(
                 }
                 return (404, "application/json", vec![], b"{}".to_vec());
             }
+            if trashed == Some(false) && !drive.trash_capabilities(id).1 {
+                return (403, "application/json", vec![], b"{}".to_vec());
+            }
             match drive.update_metadata(id, name, trashed, parents) {
                 Some(f) => json_ok(drive.file_to_json(&f)),
                 None => (404, "application/json", vec![], b"{}".to_vec()),
             }
+        }
+        ("DELETE", p) if p.starts_with("/drive/v3/files/") => {
+            let id = &p["/drive/v3/files/".len()..];
+            let status = drive.delete_file(id);
+            (status, "application/json", vec![], Vec::new())
         }
         ("PUT", p) if p.starts_with("/upload/session/") => {
             let sid = &p["/upload/session/".len()..];
