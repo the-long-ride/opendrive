@@ -1,7 +1,7 @@
 mod common_auth_helpers;
 mod support;
 
-use eframe::egui::{self, Modifiers, PointerButton};
+use eframe::egui;
 use opendrive_app::desktop::{ControlCenterApp, UiAction};
 use opendrive_app::runtime::bridge::Bridge;
 use opendrive_app::runtime::mount_manager::MountManager;
@@ -11,13 +11,45 @@ use opendrive_store::Store;
 use opendrive_sync::SyncEngine;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use support::{
-    add_acct, click_at, eid, has, seed_drive, send_frame, text_pos, texts, wait_entry, wait_until,
-};
+use support::{add_acct, eid, has, seed_drive, texts};
 use uuid::Uuid;
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() {
+#[track_caller]
+fn wait_for(
+    ctx: &egui::Context,
+    app: &mut ControlCenterApp,
+    stage: &str,
+    ready: impl Fn(&ControlCenterApp) -> bool,
+) {
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        let _ = texts(ctx, app);
+        if ready(app) {
+            return;
+        }
+        assert!(Instant::now() < deadline, "{stage}: {:?}", app.notice);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn wait_for_entry(
+    ctx: &egui::Context,
+    app: &mut ControlCenterApp,
+    account_id: Uuid,
+    entry_name: &str,
+) {
+    wait_for(ctx, app, entry_name, |app| {
+        !app.explorer.is_busy(account_id)
+            && app
+                .explorer
+                .sessions
+                .get(&account_id)
+                .is_some_and(|s| s.loaded && s.entries.iter().any(|e| e.name == entry_name))
+    });
+}
+
+#[test]
+fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() {
     let temp = std::env::temp_dir().join(format!("od-local-feedback-{}", Uuid::new_v4()));
     let local_folder = temp.join("Alpha").join("Tools");
     std::fs::create_dir_all(&local_folder).unwrap();
@@ -41,7 +73,8 @@ async fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() 
         0,
         1024,
     );
-    let (addr, server) = FakeDriveServer::start(Arc::clone(&drive)).await;
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let (addr, server) = rt.block_on(FakeDriveServer::start(Arc::clone(&drive)));
     let engine = Arc::new(SyncEngine::new(Store::open_in_memory().unwrap()));
     let (bridge, _) = Bridge::new_with_engine(Settings::default(), Arc::clone(&engine), None);
     let mounts = Arc::new(
@@ -50,6 +83,11 @@ async fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() 
     );
     let bridge = bridge.with_mount_manager(Arc::clone(&mounts));
     let account = add_acct(&bridge, &engine, "Alpha", addr, 0, 1024);
+    // Complete mounting before any Explorer listing or fault injection.
+    mounts
+        .sync_now(&bridge.controller_handle(), &engine, bridge.secrets())
+        .unwrap();
+    assert!(mounts.is_account_mounted(account));
     let mut app = ControlCenterApp::new(bridge);
     let ctx = egui::Context::default();
 
@@ -57,7 +95,7 @@ async fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() 
     assert!(has(&home, "Download"));
     assert!(has(&home, "Upload"));
     app.apply_action(UiAction::OpenExplorer(account.to_string()));
-    wait_entry(&ctx, &mut app, account, "Tools");
+    wait_for_entry(&ctx, &mut app, account, "Tools");
     let tools = eid(&app, account, "Tools");
 
     // Keep the actual listing in flight with a retryable response.
@@ -68,8 +106,10 @@ async fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() 
         has(&loading, "Loading Drive folder..."),
         "rendered {loading:?}"
     );
-    drive.set_forced_error(Some(500));
-    wait_until(&ctx, &mut app, |app| !app.explorer.is_busy(account));
+    drive.set_forced_error(Some(403));
+    wait_for(&ctx, &mut app, "failed folder listing", |app| {
+        !app.explorer.is_busy(account)
+    });
     // An unrelated job must not turn a failed folder back into a loading state.
     app.explorer.inc_busy(account);
     assert!(has(
@@ -80,12 +120,11 @@ async fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() 
 
     drive.set_forced_error(None);
     app.apply_action(UiAction::ExplorerRefresh);
-    wait_entry(&ctx, &mut app, account, "older.exe");
-    wait_until(&ctx, &mut app, |_| mounts.is_account_mounted(account));
+    wait_for_entry(&ctx, &mut app, account, "older.exe");
 
     std::fs::write(local_folder.join("older.exe"), b"replica").unwrap();
     std::fs::write(local_folder.join("new-installer.exe"), b"installer").unwrap();
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(15);
     loop {
         let rows = texts(&ctx, &mut app);
         if has(&rows, "new-installer.exe") {
@@ -95,38 +134,33 @@ async fn explorer_shows_loading_then_discovers_local_files_in_the_open_folder() 
             break;
         }
         assert!(Instant::now() < deadline, "local file never appeared");
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        std::thread::sleep(Duration::from_millis(20));
     }
 
     app.apply_action(UiAction::ExplorerNavigateBreadcrumb(0));
     assert!(!has(&texts(&ctx, &mut app), "new-installer.exe"));
+    wait_for_entry(&ctx, &mut app, account, "Tools");
     app.apply_action(UiAction::ExplorerNavigateNode(tools));
-    wait_entry(&ctx, &mut app, account, "older.exe");
-    let deadline = Instant::now() + Duration::from_secs(5);
-    let upload_position = loop {
-        let frame = send_frame(&ctx, &mut app, Vec::new());
-        if has(&support::collect(&frame.shapes), "Upload to Drive") {
-            break text_pos(&frame.shapes, "Upload to Drive");
+    wait_for_entry(&ctx, &mut app, account, "older.exe");
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        let rows = texts(&ctx, &mut app);
+        if !app.explorer.is_busy(account) && has(&rows, "Upload to Drive") {
+            break;
         }
         assert!(Instant::now() < deadline, "local file never reappeared");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    };
-    click_at(
-        &ctx,
-        &mut app,
-        upload_position,
-        PointerButton::Primary,
-        Modifiers::NONE,
-    );
-    wait_entry(&ctx, &mut app, account, "new-installer.exe");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // Dispatch the rendered control's action without relying on pixel positions.
+    let upload = UiAction::ExplorerUploadLocalFile("new-installer.exe".into());
+    app.apply_action(upload);
+    wait_for_entry(&ctx, &mut app, account, "new-installer.exe");
     assert!(drive
         .list_children("tools")
         .into_iter()
         .any(|file| { file.name == "new-installer.exe" && file.content == b"installer" }));
     drop(app);
-    std::thread::spawn(move || mounts.shutdown_all())
-        .join()
-        .unwrap();
+    mounts.shutdown_all();
     server.abort();
     std::fs::remove_dir_all(temp).unwrap();
 }

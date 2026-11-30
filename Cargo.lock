@@ -3042,6 +3042,7 @@ dependencies = [
  "resvg",
  "rfd",
  "rmcp",
+ "rusqlite",
  "serde",
  "serde_json",
  "subtle",

@@ -85,3 +85,7 @@ pub(super) fn edit_skill(skill: &Path, install: bool) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "profiles_tests.rs"]
+mod tests;

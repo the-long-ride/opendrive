@@ -68,3 +68,101 @@ fn atomic_write_refuses_to_overwrite_a_file_created_or_changed_since_reading() {
     assert_eq!(fs::read_to_string(&file).unwrap(), "original");
     assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
 }
+
+#[test]
+fn status_reports_invalid_registry_shapes_without_editing_them() {
+    let root = tempfile::tempdir().unwrap();
+    let toml = root.path().join("config.toml");
+    let json = root.path().join("mcp.json");
+    for (path, invalid, valid) in [
+        (
+            &toml,
+            [
+                "broken",
+                "mcp_servers = 42",
+                "[mcp_servers]\nopendrive = true",
+            ],
+            "model = 'example'",
+        ),
+        (
+            &json,
+            ["[", "[]", r#"{"mcpServers":false}"#],
+            r#"{"other":true}"#,
+        ),
+    ] {
+        assert!(!installed(path).unwrap());
+        for raw in invalid {
+            fs::write(path, raw).unwrap();
+            let result = installed(path);
+            if raw.contains("opendrive = true") {
+                assert!(!result.unwrap());
+            } else {
+                assert!(result.is_err(), "{raw}");
+            }
+            assert_eq!(fs::read_to_string(path).unwrap(), raw);
+        }
+        fs::write(path, valid).unwrap();
+        assert!(!installed(path).unwrap());
+        edit(path, Some(Uuid::new_v4())).unwrap();
+        assert!(installed(path).unwrap());
+        edit(path, None).unwrap();
+        assert!(!installed(path).unwrap());
+    }
+}
+
+#[test]
+fn config_ownership_requires_exact_read_only_arguments() {
+    let account = Uuid::new_v4().to_string();
+    for args in [
+        json!(["other", "--account", account]),
+        json!(["mcp", "--write", account]),
+        json!(["mcp", "--account", "bad"]),
+        json!(["mcp", "--account", account, "--write"]),
+        json!(["mcp"]),
+    ] {
+        let entry = json!({"command":"opendrive", "args":args});
+        assert!(!json_owned(&entry, "opendrive"));
+    }
+    let doc = "[mcp_servers.opendrive]\ncommand = 'opendrive'\nargs = [42]";
+    let doc = doc.parse::<DocumentMut>().unwrap();
+    assert!(!toml_owned(&doc[TOML_SERVERS][NAME], "opendrive"));
+}
+
+#[test]
+fn opencode_status_rejects_invalid_configs_and_preserves_custom_servers() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("opencode.jsonc");
+    assert!(!opencode::installed(&path).unwrap());
+    for raw in ["[", "[]", r#"{"mcp":false}"#, r#"{"mcp":{"servers":[]}}"#] {
+        fs::write(&path, raw).unwrap();
+        assert!(opencode::installed(&path).is_err(), "{raw}");
+        assert_eq!(fs::read_to_string(&path).unwrap(), raw);
+    }
+    for raw in [
+        "{}",
+        r#"{"mcp":{"timeout":3}}"#,
+        r#"{"mcp":{"servers":{"opendrive":{"type":"remote","url":"https://example.test"}}}}"#,
+        r#"{"mcp":{"servers":{"opendrive":{"type":"local","command":["other"]}}}}"#,
+    ] {
+        fs::write(&path, raw).unwrap();
+        assert!(!opencode::installed(&path).unwrap());
+    }
+    fs::remove_file(&path).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert!(opencode::installed(&path).is_err());
+    assert!(opencode::edit(&path, Some(Uuid::new_v4())).is_err());
+}
+
+#[test]
+fn config_io_errors_do_not_overwrite_blocking_paths() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("blocker");
+    fs::write(&file, "unchanged").unwrap();
+    assert!(write(&file.join("config.json"), "new", None).is_err());
+    assert!(write(&root.path().join("missing"), "new", Some("old")).is_err());
+    let directory = root.path().join("config.json");
+    fs::create_dir(&directory).unwrap();
+    assert!(installed(&directory).is_err());
+    assert!(edit(&directory, None).is_err());
+    assert_eq!(fs::read_to_string(&file).unwrap(), "unchanged");
+}
