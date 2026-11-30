@@ -10,9 +10,9 @@ source_paths: ["crates/opendrive-app/src/runtime/app_logs.rs", "crates/opendrive
 related_specs: ["architecture.workspace-overview", "feature.control-center-ui", "interface.cli-http-bridge"]
 last_doc_update_at: "2026-11-30T05:55:01.765Z"
 last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
-last_source_change_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
-last_source_change_at: "2026-11-29T14:39:59+07:00"
+last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_source_change_at: "2026-11-30T13:05:30+07:00"
 source_fingerprint: "sha256:c43817d1afb075b6f4cd4824b0329324700147c563d387e4e0f121a6fe1035e8"
 ---
 # OpenDrive Error and Warning Codes

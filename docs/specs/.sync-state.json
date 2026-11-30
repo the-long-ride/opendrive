@@ -1,13 +1,30 @@
 {
   "schema_version": 1,
-  "last_sync_commit": "563d57aa9649b5368a31ef5aa96171d0453d30dc",
-  "last_full_scan_commit": "87c4603636ce9dd8cab72a3d2260e7b1e8482fc3",
-  "last_sync_at": "2026-11-27T11:15:00Z",
+  "last_sync_commit": "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522",
+  "last_full_scan_commit": "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522",
+  "last_sync_at": "2026-11-30T05:55:01.765Z",
   "inventory_complete": true,
   "source_to_specs": {
+    ".githooks/pre-push": ["architecture.quality-gate"],
+    ".github/workflows/release.yml": ["architecture.quality-gate"],
+    "crates/opendrive-app/assets/agents/deepseek.svg": ["feature.control-center-ui"],
+    "crates/opendrive-app/assets/agents/devin.svg": ["feature.control-center-ui"],
+    "crates/opendrive-app/assets/agents/opencode.svg": ["feature.control-center-ui"],
+    "crates/opendrive-app/assets/agents/pi.svg": ["feature.control-center-ui"],
+    "crates/opendrive-app/assets/fonts/OFL.txt": ["feature.control-center-ui"],
+    "crates/opendrive-app/assets/fonts/OpenDriveSansCJK-Regular.ttf": ["feature.control-center-ui"],
+    "crates/opendrive-app/assets/fonts/README.txt": ["feature.control-center-ui"],
+    "crates/opendrive-app/assets/globe.svg": ["feature.control-center-ui"],
     "crates/opendrive-app/build.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/design/agent_icons.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/avatars.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/formatters.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/design/i18n.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/design/i18n/desktop.tsv": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/design/i18n/explorer.tsv": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/design/i18n/guide.tsv": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/design/i18n/settings.tsv": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/design/i18n/tooltips.tsv": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/icons.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/icons_extra.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/icons_media.rs": ["feature.control-center-ui"],
@@ -18,35 +35,83 @@
     "crates/opendrive-app/src/design/tooltip.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/widgets.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/widgets_badges.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/design/widgets_bento.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/design/widgets_controls.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/actions.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/agent_jobs.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/auth_handlers.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/auth_reauth.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/bento.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/bento_status.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/bento_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/dispatch.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/drawer/mod.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/drawer/sections.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/account_navigation.rs": [
+      "feature.control-center-ui"
+    ],
     "crates/opendrive-app/src/desktop/explorer/cache.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/collaboration.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/collaboration_results.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/src/desktop/explorer/collaboration_ui.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/confirm_delete_ui.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/favorite_editor.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/favorites.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/favorites_ui.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/favorites_view.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/file_ops_modal.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/file_ops_ui.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/inspector.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/inspector_layout.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/inspector_ui.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/inspector_ui_tests.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/src/desktop/explorer/item_visuals.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/items.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/items_grid.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/jobs.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/list_header.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/local_files.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/main_pane.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/mod.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/navigation.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/scope_list.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/scope_nav.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/scope_selection.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/selection.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/sidebar.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/toolbar.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer/toolbar_actions.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/trash.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/trash_confirmation.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/src/desktop/explorer/trash_mutation.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/trash_ui.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/explorer/trash_ui_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/explorer_actions.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/font_actions.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/ledger/mod.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/ledger/row.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/mod.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/modals/agent_setup_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/modals/agents.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/modals/font_ui.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/modals/guide.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/modals/guide_content.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/modals/guide_visuals.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/modals/language_picker.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/modals/language_picker_tests.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/src/desktop/modals/mcp_access.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/modals/mcp_cards.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/modals/mcp_permissions_tests.rs": [
+      "feature.control-center-ui"
+    ],
     "crates/opendrive-app/src/desktop/modals/mod.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/modals/open_rules_actions.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/modals/open_rules_ui.rs": ["feature.control-center-ui"],
@@ -54,6 +119,7 @@
     "crates/opendrive-app/src/desktop/modals/settings.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/modals/support.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/panels.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/src/desktop/preferences.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/release_actions.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/resize.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/desktop/settings_actions.rs": ["feature.control-center-ui"],
@@ -61,10 +127,17 @@
     "crates/opendrive-app/src/desktop/titlebar.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/lib.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/main.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/agents.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/agents/config.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/agents/config/opencode.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/agents/config_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/agents/profiles.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/app_logs.rs": [
       "interface.cli-http-bridge",
       "reference.error-codes"
     ],
+    "crates/opendrive-app/src/runtime/auth_runner/activity.rs": ["feature.oauth-credentials"],
+    "crates/opendrive-app/src/runtime/auth_runner/browser.rs": ["feature.oauth-credentials"],
     "crates/opendrive-app/src/runtime/auth_runner/complete.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/auth_runner/endpoints.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/auth_runner/mod.rs": ["interface.cli-http-bridge"],
@@ -75,17 +148,49 @@
     "crates/opendrive-app/src/runtime/cli_commands.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/cli_self_check.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/explorer_batch.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/explorer_collaboration.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/explorer_collaboration_tests.rs": [
+      "interface.cli-http-bridge"
+    ],
+    "crates/opendrive-app/src/runtime/explorer_favorites.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/explorer_file_ops.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/explorer_helpers.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/explorer_inspector.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/explorer_local.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/explorer_open.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/explorer_ops.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/explorer_trash.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/font_import.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/font_url.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/fonts.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/image_decode.rs": [
+      "feature.control-center-ui",
+      "interface.cli-http-bridge"
+    ],
     "crates/opendrive-app/src/runtime/log_mask.rs": [
       "interface.cli-http-bridge",
       "reference.error-codes"
     ],
+    "crates/opendrive-app/src/runtime/mcp/capacity_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/mcp/http_session_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/mcp/listing.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/mcp/listing_checks.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/mcp/mod.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/mcp/policy.rs": [
+      "feature.control-center-ui",
+      "interface.cli-http-bridge"
+    ],
+    "crates/opendrive-app/src/runtime/mcp/server.rs": [
+      "interface.cli-http-bridge",
+      "reference.error-codes"
+    ],
+    "crates/opendrive-app/src/runtime/mcp/startup_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/mcp/tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/mcp/tools_tests.rs": [
+      "interface.cli-http-bridge",
+      "reference.error-codes"
+    ],
+    "crates/opendrive-app/src/runtime/mcp/transport.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/media_server.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/mod.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/mount_manager/backend.rs": ["interface.cli-http-bridge"],
@@ -93,6 +198,7 @@
     "crates/opendrive-app/src/runtime/mount_manager/mod.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/mount_manager/sync_ops.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/mount_manager/token_refresh.rs": [
+      "feature.oauth-credentials",
       "interface.cli-http-bridge"
     ],
     "crates/opendrive-app/src/runtime/mount_manager/virtual_drive.rs": [
@@ -101,15 +207,39 @@
     "crates/opendrive-app/src/runtime/mount_manager/watchdog.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/runtime/release_check.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/runtime/ui.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/ui_lock_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/src/runtime/uninstall.rs": [
+      "architecture.quality-gate",
+      "interface.cli-http-bridge"
+    ],
+    "crates/opendrive-app/src/runtime/uninstall/environment.rs": [
+      "architecture.quality-gate",
+      "interface.cli-http-bridge"
+    ],
+    "crates/opendrive-app/src/runtime/uninstall/environment_tests.rs": [
+      "architecture.quality-gate",
+      "interface.cli-http-bridge"
+    ],
+    "crates/opendrive-app/src/runtime/uninstall/profile_tests.rs": [
+      "architecture.quality-gate",
+      "interface.cli-http-bridge"
+    ],
+    "crates/opendrive-app/src/runtime/uninstall/tests.rs": [
+      "architecture.quality-gate",
+      "interface.cli-http-bridge"
+    ],
     "crates/opendrive-app/src/shell/mod.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/shell/tray.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/src/shell/tray_loop.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/src/shell/window.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/agent_profile_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/tests/agent_setup_cli_tests.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/tests/auth_flow_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/bento_avatar_tray_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/bridge_ui_tests.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/tests/cli_and_explorer_cov_tests.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/tests/common_auth_helpers.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/dashboard_card_height_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/desktop_actions_cov_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/desktop_interactions_cov_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/desktop_ledger_explorer_cov_tests.rs": [
@@ -121,15 +251,52 @@
       "interface.cli-http-bridge",
       "reference.error-codes"
     ],
+    "crates/opendrive-app/tests/explorer_collaboration_edge/clipboard.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/tests/explorer_collaboration_edge/invitations.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/tests/explorer_collaboration_edge/owners.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/tests/explorer_collaboration_edge/requests.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/tests/explorer_collaboration_edge_tests.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/tests/explorer_collaboration_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/explorer_extra_ui_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_favorites_bridge_tests.rs": [
+      "feature.control-center-ui",
+      "interface.cli-http-bridge"
+    ],
     "crates/opendrive-app/tests/explorer_file_ops_ui_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/explorer_folder_cache_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_inspector_preview_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_inspector_selection_tests.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/tests/explorer_inspector_settings_tests.rs": [
+      "feature.control-center-ui"
+    ],
+    "crates/opendrive-app/tests/explorer_inspector_tests.rs": [
+      "feature.control-center-ui",
+      "feature.oauth-credentials"
+    ],
     "crates/opendrive-app/tests/explorer_layout_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/explorer_list_grid_polish_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/explorer_multiselect_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_navigation_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_sync_feedback_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_toolbar_selection_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_trash_recovery_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/explorer_ui_cov2_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/explorer_ui_polish_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/explorer_ui_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/explorer_virtual_scopes_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/font_and_actions_cov_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/font_cdn_tests.rs": [
       "feature.control-center-ui",
       "interface.cli-http-bridge"
@@ -139,9 +306,14 @@
     "crates/opendrive-app/tests/font_ui_coverage_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/formatters_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/logs_support_guide_tests.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/mcp_cli_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/tests/mcp_policy_tests.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/tests/media_stream_and_cli_tests.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/tests/modal_toast_ui_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/mount_manager_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/tests/open_rules_and_explorer_cov_tests.rs": [
+      "feature.control-center-ui"
+    ],
     "crates/opendrive-app/tests/reauth_flow_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/reauth_regression_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/release_check_tests.rs": ["feature.control-center-ui"],
@@ -154,10 +326,17 @@
     "crates/opendrive-app/tests/runtime_coverage_tests.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/tests/runtime_explorer_cov_tests.rs": ["interface.cli-http-bridge"],
     "crates/opendrive-app/tests/runtime_vault_cov_tests.rs": ["interface.cli-http-bridge"],
+    "crates/opendrive-app/tests/support/activity_token.rs": ["feature.oauth-credentials"],
+    "crates/opendrive-app/tests/support/favorite_ancestry.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/support/favorite_shortcuts.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/support/inspector.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/support/mod.rs": [
       "feature.control-center-ui",
       "interface.cli-http-bridge"
     ],
+    "crates/opendrive-app/tests/support/settings_scroll.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/support/trash_failures.rs": ["feature.control-center-ui"],
+    "crates/opendrive-app/tests/terminal_and_logs_cov_tests.rs": ["reference.error-codes"],
     "crates/opendrive-app/tests/titlebar_and_ui_coverage_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/titlebar_icons_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/token_refresh_and_scope_tests.rs": [
@@ -169,14 +348,21 @@
       "feature.control-center-ui",
       "interface.cli-http-bridge"
     ],
+    "crates/opendrive-app/tests/ui_language_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-app/tests/ui_regions_cov_tests.rs": ["feature.control-center-ui"],
     "crates/opendrive-auth/src/keyring.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/src/lib.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/src/loopback.rs": ["feature.oauth-credentials"],
+    "crates/opendrive-auth/src/oauth_client.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/src/pkce.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/src/secret_store.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/src/service_account.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/src/vault.rs": ["feature.oauth-credentials"],
+    "crates/opendrive-auth/src/windows_keyring.rs": [
+      "architecture.quality-gate",
+      "feature.oauth-credentials",
+      "interface.cli-http-bridge"
+    ],
     "crates/opendrive-auth/tests/auth_coverage_tests.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/tests/auth_tests.rs": ["feature.oauth-credentials"],
     "crates/opendrive-auth/tests/vault_tests.rs": ["feature.oauth-credentials"],
@@ -187,26 +373,43 @@
       "architecture.workspace-overview",
       "reference.error-codes"
     ],
-    "crates/opendrive-core/src/lib.rs": ["architecture.workspace-overview"],
+    "crates/opendrive-core/src/lib.rs": [
+      "architecture.workspace-overview",
+      "feature.control-center-ui"
+    ],
     "crates/opendrive-core/src/open_rules.rs": ["architecture.workspace-overview"],
     "crates/opendrive-core/src/settings_io.rs": ["architecture.workspace-overview"],
     "crates/opendrive-core/tests/core_coverage_tests.rs": ["architecture.workspace-overview"],
     "crates/opendrive-core/tests/core_tests.rs": ["architecture.workspace-overview"],
     "crates/opendrive-core/tests/open_rules_tests.rs": ["architecture.workspace-overview"],
+    "crates/opendrive-core/tests/ui_language_tests.rs": ["architecture.workspace-overview"],
     "crates/opendrive-drive/src/client.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/src/collaboration.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/src/inspector.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/src/inspector_tests.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/src/lib.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/src/retry.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/src/token.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/src/transfer.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/src/transfer_meter.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/src/trash.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/src/types.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/src/uploads.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/tests/collaboration_tests.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/tests/drive_coverage_tests.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/tests/drive_http_tests.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/tests/drive_shared_tests.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/tests/image_preview_tests.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/tests/inspector/activity_pages.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/tests/inspector_tests.rs": ["feature.drive-v3-client"],
     "crates/opendrive-drive/tests/token_refresh_tests.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-drive/tests/trash_tests.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-fake-drive/src/collaboration.rs": ["feature.drive-v3-client"],
     "crates/opendrive-fake-drive/src/extras.rs": ["feature.drive-v3-client"],
     "crates/opendrive-fake-drive/src/http.rs": ["feature.drive-v3-client"],
     "crates/opendrive-fake-drive/src/lib.rs": ["feature.drive-v3-client"],
     "crates/opendrive-fake-drive/src/server.rs": ["feature.drive-v3-client"],
+    "crates/opendrive-fake-drive/src/trash.rs": ["feature.drive-v3-client"],
     "crates/opendrive-fake-drive/src/types.rs": ["feature.drive-v3-client"],
     "crates/opendrive-fake-drive/tests/fake_drive_tests.rs": ["feature.drive-v3-client"],
     "crates/opendrive-fs-linux/src/fuse_helpers.rs": ["architecture.os-fs-adapters"],
@@ -230,29 +433,36 @@
     "crates/opendrive-platform/src/lib.rs": ["architecture.workspace-overview"],
     "crates/opendrive-platform/src/mount_cleanup.rs": ["architecture.workspace-overview"],
     "crates/opendrive-platform/src/tray.rs": ["architecture.workspace-overview"],
+    "crates/opendrive-platform/src/windows_startup.rs": ["architecture.workspace-overview"],
     "crates/opendrive-platform/tests/explorer_quota_tests.rs": ["architecture.workspace-overview"],
     "crates/opendrive-platform/tests/platform_coverage_tests.rs": [
       "architecture.workspace-overview"
     ],
     "crates/opendrive-store/src/cache.rs": ["architecture.sqlite-store"],
+    "crates/opendrive-store/src/favorites.rs": ["architecture.sqlite-store"],
     "crates/opendrive-store/src/lib.rs": ["architecture.sqlite-store"],
     "crates/opendrive-store/src/queue_store.rs": ["architecture.sqlite-store"],
     "crates/opendrive-store/src/types.rs": ["architecture.sqlite-store"],
+    "crates/opendrive-store/tests/favorites_tests.rs": ["architecture.sqlite-store"],
     "crates/opendrive-store/tests/store_coverage_tests.rs": ["architecture.sqlite-store"],
     "crates/opendrive-store/tests/store_tests.rs": ["architecture.sqlite-store"],
     "crates/opendrive-sync/src/conflict.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/engine.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/evict.rs": ["workflow.sync-hydration-conflicts"],
+    "crates/opendrive-sync/src/favorite_target.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/file_copy.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/file_ops.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/hydrate.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/lib.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/limiter.rs": ["workflow.sync-hydration-conflicts"],
+    "crates/opendrive-sync/src/local_files.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/path_time.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/poller.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/queue.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/replica_clear.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/replica_ops.rs": ["workflow.sync-hydration-conflicts"],
+    "crates/opendrive-sync/src/replica_paths.rs": ["workflow.sync-hydration-conflicts"],
+    "crates/opendrive-sync/src/replica_selection.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/replica_upload.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/shutdown.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/src/staging.rs": ["workflow.sync-hydration-conflicts"],
@@ -269,6 +479,10 @@
       "workflow.sync-hydration-conflicts"
     ],
     "crates/opendrive-sync/tests/lazy_hydration_tests.rs": ["workflow.sync-hydration-conflicts"],
+    "crates/opendrive-sync/tests/mounted_files_and_transfer_rates_tests.rs": [
+      "workflow.sync-hydration-conflicts"
+    ],
+    "crates/opendrive-sync/tests/replica_selection_tests.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/tests/root_discovery_tests.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/tests/stream_extra_tests.rs": ["workflow.sync-hydration-conflicts"],
     "crates/opendrive-sync/tests/stream_replica_tests.rs": ["workflow.sync-hydration-conflicts"],
@@ -285,6 +499,7 @@
     "crates/opendrive-sync/tests/sync_worker_poller_tests.rs": [
       "workflow.sync-hydration-conflicts"
     ],
+    "llm.txt": ["reference.error-codes"],
     "scripts/ci-changes.mjs": ["architecture.quality-gate"],
     "scripts/generate-release-notes.mjs": ["architecture.quality-gate"],
     "scripts/launch-desktop.mjs": ["architecture.quality-gate"],
@@ -302,8 +517,15 @@
     "scripts/test/quality-gate.test.mjs": ["architecture.quality-gate"],
     "scripts/test/release-gate.test.mjs": ["architecture.quality-gate"],
     "scripts/test/release-notes.test.mjs": ["architecture.quality-gate"],
-    "scripts/test/release-packaging.test.mjs": ["architecture.quality-gate"],
-    "scripts/test/source-policy.test.mjs": ["architecture.quality-gate"]
+    "scripts/test/release-packaging.test.mjs": [
+      "architecture.quality-gate",
+      "reference.error-codes"
+    ],
+    "scripts/test/source-policy.test.mjs": ["architecture.quality-gate"],
+    "scripts/test/validate-specs.test.mjs": ["architecture.quality-gate"],
+    "scripts/validate-specs.mjs": ["architecture.quality-gate"],
+    "scripts/windows/stop-opendrive.ps1": ["architecture.quality-gate"],
+    "skills/opendrive/SKILL.md": ["interface.cli-http-bridge"]
   },
   "uncovered_source_paths": [],
   "skipped_source_paths": [

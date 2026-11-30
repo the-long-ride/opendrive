@@ -10,9 +10,9 @@ source_paths: ["crates/opendrive-core/src/accounts_io.rs","crates/opendrive-core
 related_specs: ["feature.oauth-credentials", "architecture.sqlite-store", "workflow.sync-hydration-conflicts", "interface.cli-http-bridge", "feature.control-center-ui", "reference.error-codes"]
 last_doc_update_at: "2026-11-30T05:55:01.765Z"
 last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
-last_source_change_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
-last_source_change_at: "2026-11-29T14:39:59+07:00"
+last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_source_change_at: "2026-11-30T13:05:30+07:00"
 source_fingerprint: "sha256:5d6b1268beffee7c7f56620f2e8cd7f6bde0b37b71afa2e4430e8144e5a9c7c3"
 ---
 

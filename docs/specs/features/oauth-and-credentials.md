@@ -10,9 +10,9 @@ source_paths: ["crates/opendrive-app/src/runtime/auth_runner/activity.rs", "crat
 related_specs: ["architecture.workspace-overview", "feature.drive-v3-client", "interface.cli-http-bridge", "feature.control-center-ui"]
 last_doc_update_at: "2026-11-30T05:55:01.765Z"
 last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
-last_source_change_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
-last_source_change_at: "2026-11-29T14:39:59+07:00"
+last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_source_change_at: "2026-11-30T13:05:30+07:00"
 source_fingerprint: "sha256:4530043655360fd43622178a8ec60c6b1db957c1012286008bf051e583d50aa8"
 ---
 

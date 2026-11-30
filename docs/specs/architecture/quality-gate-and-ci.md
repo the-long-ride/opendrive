@@ -8,12 +8,12 @@ summary: "Node.js scripts enforcing LOC/compression limits, static safety checks
 tags: ["ci", "quality-gate", "lint", "loc", "coverage", "desktop-launch"]
 source_paths: [".github/workflows/release.yml","crates/opendrive-app/src/runtime/uninstall.rs","crates/opendrive-app/src/runtime/uninstall/environment.rs","crates/opendrive-app/src/runtime/uninstall/environment_tests.rs","crates/opendrive-app/src/runtime/uninstall/profile_tests.rs","crates/opendrive-app/src/runtime/uninstall/tests.rs","crates/opendrive-auth/src/windows_keyring.rs","scripts/ci-changes.mjs","scripts/generate-release-notes.mjs","scripts/launch-desktop.mjs","scripts/lib/desktop-launch.mjs","scripts/lib/source-policy.mjs","scripts/lint.mjs","scripts/loc-lint.mjs","scripts/release-gate.sh","scripts/test-coverage-node.mjs","scripts/test-coverage-rust.mjs","scripts/test/ci-changes.test.mjs","scripts/test/desktop-launch.test.mjs","scripts/test/lint.test.mjs","scripts/test/loc-lint.test.mjs","scripts/test/quality-gate.test.mjs","scripts/test/release-gate.test.mjs","scripts/test/release-notes.test.mjs","scripts/test/release-packaging.test.mjs","scripts/test/source-policy.test.mjs","scripts/test/validate-specs.test.mjs","scripts/validate-specs.mjs","scripts/windows/stop-opendrive.ps1",".githooks/pre-push"]
 related_specs: ["architecture.workspace-overview", "feature.control-center-ui", "interface.cli-http-bridge"]
-last_doc_update_at: "2026-11-30T05:55:01.765Z"
-last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
-last_source_change_commit: "35c0719e612382c0511b6cdbc565a44b28830ca6"
-last_source_change_at: "2026-11-28T20:55:18+07:00"
-source_fingerprint: "sha256:9e9cd21ad9f12a2d9778bb86b0d33534daa66f120b92cf0347239d946ae7921c"
+last_doc_update_at: "2026-11-30T06:32:00.501Z"
+last_verified_at: "2026-11-30T06:33:39.9111719Z"
+last_verified_code_commit: "91d7e16090966de6f4a7b23f6abea49d6b518000"
+last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_source_change_at: "2026-11-30T13:05:30+07:00"
+source_fingerprint: "sha256:5b3f53d30ec7f8038f1a3825e6db29982908f85c25a28cbea36acf3d3cf14deb"
 ---
 # Quality Gate, Desktop Launcher, and CI Scripts
 
@@ -36,7 +36,7 @@ Provides cross-OS desktop launch helpers, policy linters, PR area classification
 - **Release tag gate & notes (`release-gate.sh`, `generate-release-notes.mjs`)**: `release-gate.sh` supports `ARTIFACT_ONLY=true` (emitting `v{version}-manual-{sha7}`), validates semver tags (accepting annotated `refs/tags/${tag}^{commit}` targets that are ancestors of `refs/remotes/origin/main`), verifies `Cargo.toml` `[workspace.package]` `version`, and writes `tag`, `version`, and `ref_sha` to `GITHUB_OUTPUT`. `generate-release-notes.mjs` renders collapsible `<details>` changelog sections without redundant version headings, direct download links for all OS installers/portables, and a clickable GitHub avatar + `@username` contributor flow layout.
 
 ## Code map
-- `.githooks/pre-push` — Local format, lint, and spec validation before a push.
+- `.githooks/pre-push` — Local format, lint, and spec validation before a push. On Windows the hook uses `target/pre-push` for Cargo artifacts unless `CARGO_TARGET_DIR` is already set.
 - `scripts/launch-desktop.mjs` — Cross-OS VS Code `F5` / `npm run desktop` launcher building and starting the native `opendrive` binary.
 - `scripts/lib/desktop-launch.mjs` — Pure binary-path and argv helpers (`resolveDesktopBinary`, `buildCargoBuildArgs`, `buildDesktopArgs`).
 - `scripts/ci-changes.mjs` — `normalizePath`, `classifyChanges`, `getPrChangedFiles`, and GitHub Actions output writer.

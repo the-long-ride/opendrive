@@ -10,7 +10,7 @@ source_paths: ["crates/opendrive-fs-linux/src/fuse_helpers.rs", "crates/opendriv
 related_specs: ["architecture.workspace-overview", "workflow.sync-hydration-conflicts", "interface.cli-http-bridge"]
 last_doc_update_at: "2026-11-30T05:55:01.765Z"
 last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "94ed2acb5927cefbe80e3dfd4b9d3cf251712854"
+last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
 last_source_change_commit: "4f7f5ded93d7a04ee3f01665455add5f92d38c1a"
 last_source_change_at: "2026-11-27T13:53:15+07:00"
 source_fingerprint: "sha256:7122f0a8a38759368666ea0efa9a7440fdf5ba3dd1795926cf5c36d35db6f982"
