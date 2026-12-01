@@ -20,30 +20,40 @@ test('README logo uses GitHub raw URL and author is set to the-long-ride', () =>
   assert.match(cargo, /authors\s*=\s*\["the-long-ride"\]/);
 
   const workflow = read('.github/workflows/release.yml');
+  const installer = read('scripts/windows/installer.nsi');
+  assert.match(workflow, /build-installer\.ps1.*-VerifyUpgrade/);
   assert.match(workflow, /Maintainer:\s*the-long-ride/);
-  assert.match(workflow, /MUI_ICON "docs\\assets\\opendrive\.ico"/);
-  assert.match(workflow, /MUI_UNICON "docs\\assets\\opendrive\.ico"/);
+  assert.match(installer, /MUI_ICON "docs\\assets\\opendrive\.ico"/);
+  assert.match(installer, /MUI_UNICON "docs\\assets\\opendrive\.ico"/);
   assert.match(workflow, /Icon=opendrive/);
   assert.match(workflow, /CFBundleIconFile/);
   assert.match(
-    workflow,
-    /Copy-Item crates\/opendrive-app\/assets\/fonts\/OFL\.txt -Destination dist\/portable\/NotoSansCJK-OFL\.txt/,
+    read('scripts/windows/build-installer.ps1'),
+    /Copy-Item crates\/opendrive-app\/assets\/fonts\/OFL\.txt -Destination/,
   );
   assert.match(
-    workflow,
+    installer,
     /File \/oname=NotoSansCJK-OFL\.txt "crates\\opendrive-app\\assets\\fonts\\OFL\.txt"/,
   );
   assert.match(workflow, /AppIcon\.icns/);
   assert.doesNotMatch(workflow, /for sz in 16 32 64 /);
 });
 
-test('Windows installer defaults to sign-in launch and makes the desktop shortcut opt-in', () => {
+test('Linux AppImage packaging uses a verified local runtime', () => {
   const workflow = read('.github/workflows/release.yml');
+  assert.match(workflow, /type2-runtime\/releases\/download\/\d+\/runtime-x86_64/);
+  assert.match(workflow, /[a-f0-9]{64}  runtime-x86_64/);
+  assert.match(workflow, /sha256sum -c[\s\S]*--runtime-file "\$APPIMAGE_TOOLS\/runtime-x86_64"/);
+  assert.doesNotMatch(workflow, /AppImage\/[^\s]+\/download\/continuous\//);
+});
+
+test('Windows installer defaults to sign-in launch and makes the desktop shortcut opt-in', () => {
+  const workflow = read('scripts/windows/installer.nsi');
   assert.match(workflow, /!insertmacro MUI_PAGE_DIRECTORY\s+Page custom InstallOptionsPage/);
   assert.doesNotMatch(workflow, /!insertmacro MUI_PAGE_COMPONENTS/);
   assert.match(
     workflow,
-    /Section \/o "-Desktop shortcut" CreateDesktopShortcut\s+CreateShortCut "\$DESKTOP\\OpenDrive\.lnk" "\$INSTDIR\\opendrive\.exe"\s+SectionEnd/,
+    /Section \/o "-Desktop shortcut" CreateDesktopShortcut\s+CreateShortCut "\$\{DESKTOP_ROOT\}\\OpenDrive\.lnk" "\$INSTDIR\\opendrive\.exe"\s+SectionEnd/,
   );
   assert.match(
     workflow,
@@ -81,14 +91,14 @@ test('Windows installer defaults to sign-in launch and makes the desktop shortcu
 });
 
 test('Windows installer offers to open OpenDrive on the finish page by default', () => {
-  const workflow = read('.github/workflows/release.yml');
+  const workflow = read('scripts/windows/installer.nsi');
   assert.match(workflow, /!define MUI_FINISHPAGE_RUN "\$INSTDIR\\opendrive\.exe"/);
   assert.match(workflow, /!insertmacro MUI_PAGE_INSTFILES\s+!insertmacro MUI_PAGE_FINISH/);
   assert.doesNotMatch(workflow, /MUI_FINISHPAGE_RUN_NOTCHECKED/);
 });
 
 test('Windows setup and the app share a saved preference and default to on when it is absent', () => {
-  const workflow = read('.github/workflows/release.yml');
+  const workflow = read('scripts/windows/installer.nsi');
   assert.match(
     workflow,
     /Function \.onInit\s+ClearErrors\s+ReadRegDWORD \$R0 HKCU "\$\{UNINSTALL_KEY\}" "\$\{STARTUP_PREFERENCE\}"\s+\$\{IfNot\} \$\{Errors\}\s+\$\{AndIf\} \$R0 == 0\s+!insertmacro UnselectSection \$\{StartAtSignIn\}/,
@@ -100,7 +110,7 @@ test('Windows setup and the app share a saved preference and default to on when 
 });
 
 test('Windows uninstall cleanup is opt-in and full cleanup takes precedence', () => {
-  const workflow = read('.github/workflows/release.yml');
+  const workflow = read('scripts/windows/installer.nsi');
   assert.match(workflow, /^\s*UninstPage components\s*$/m);
   assert.match(workflow, /Section \/o "un\.Clear data" un\.ClearData/);
   assert.match(workflow, /Section \/o "un\.Clear all OpenDrive data" un\.ClearAll/);
@@ -118,9 +128,9 @@ test('Windows uninstall cleanup is opt-in and full cleanup takes precedence', ()
 });
 
 test('Windows installer closes only its installed process before replacing the executable', () => {
-  const workflow = read('.github/workflows/release.yml');
+  const workflow = read('scripts/windows/installer.nsi');
   const stopCommand = workflow.indexOf('Stop-OpenDrive.ps1" -TargetPath "$INSTDIR\\opendrive.exe"');
-  const executableCopy = workflow.indexOf('File "dist\\portable\\opendrive.exe"');
+  const executableCopy = workflow.indexOf('File /oname=opendrive.exe "${APP_BINARY}"');
 
   assert.match(
     workflow,
@@ -135,7 +145,7 @@ test('Windows installer closes only its installed process before replacing the e
   assert.ok(executableCopy > stopCommand, 'installer must stop OpenDrive before copying');
   assert.match(
     workflow,
-    /SetOverwrite try\s+File "dist\\portable\\opendrive\.exe"\s+SetOverwrite on/,
+    /SetOverwrite try\s+File \/oname=opendrive\.exe "\$\{APP_BINARY\}"\s+SetOverwrite on/,
   );
   assert.match(workflow, /IfFileExists "\$INSTDIR\\opendrive\.exe" 0 copy_app/);
   assert.match(workflow, /DetailPrint "Closing the previous OpenDrive installation\.\.\."/);
@@ -255,7 +265,7 @@ test(
 );
 
 test('Windows installer registers a removable per-user entry in Installed apps', () => {
-  const workflow = read('.github/workflows/release.yml');
+  const workflow = read('scripts/windows/installer.nsi');
   assert.match(
     workflow,
     /!define UNINSTALL_KEY "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\OpenDrive"/,

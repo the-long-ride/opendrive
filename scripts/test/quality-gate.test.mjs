@@ -25,7 +25,6 @@ test('package.json defines required quality-gate scripts', () => {
     'lint:dead',
     'lint:rust',
     'validate:specs',
-    'hooks:install',
     'test:scripts',
     'test:coverage:node',
     'test:coverage:rust',

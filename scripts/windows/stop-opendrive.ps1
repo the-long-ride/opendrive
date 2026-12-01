@@ -13,6 +13,7 @@ function Get-InstalledProcesses {
     foreach ($candidate in (Get-Process -Name 'opendrive' -ErrorAction SilentlyContinue)) {
         try {
             $executablePath = $candidate.Path
+            if ($candidate.HasExited) { continue }
         }
         catch {
             continue

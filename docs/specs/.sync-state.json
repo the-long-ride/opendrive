@@ -5,7 +5,7 @@
   "last_sync_at": "2026-11-30T05:55:01.765Z",
   "inventory_complete": true,
   "source_to_specs": {
-    ".githooks/pre-push": ["architecture.quality-gate"],
+    ".github/workflows/quality-gate.yml": ["architecture.quality-gate"],
     ".github/workflows/release.yml": ["architecture.quality-gate"],
     "crates/opendrive-app/assets/agents/deepseek.svg": ["feature.control-center-ui"],
     "crates/opendrive-app/assets/agents/devin.svg": ["feature.control-center-ui"],
@@ -524,7 +524,10 @@
     "scripts/test/source-policy.test.mjs": ["architecture.quality-gate"],
     "scripts/test/validate-specs.test.mjs": ["architecture.quality-gate"],
     "scripts/validate-specs.mjs": ["architecture.quality-gate"],
+    "scripts/windows/build-installer.ps1": ["architecture.quality-gate"],
+    "scripts/windows/installer.nsi": ["architecture.quality-gate"],
     "scripts/windows/stop-opendrive.ps1": ["architecture.quality-gate"],
+    "scripts/windows/test-installer-upgrade.ps1": ["architecture.quality-gate"],
     "skills/opendrive/SKILL.md": ["interface.cli-http-bridge"]
   },
   "uncovered_source_paths": [],
