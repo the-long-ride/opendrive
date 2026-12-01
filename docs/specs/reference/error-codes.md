@@ -13,7 +13,7 @@ last_verified_at: "2026-11-30T05:55:01.765Z"
 last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
 last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
 last_source_change_at: "2026-11-30T13:05:30+07:00"
-source_fingerprint: "sha256:c43817d1afb075b6f4cd4824b0329324700147c563d387e4e0f121a6fe1035e8"
+source_fingerprint: "sha256:0eb3d4e0c5b43f6f6330707b429bd7b3018991bbce932d44ab3ff6254e3947aa"
 ---
 # OpenDrive Error and Warning Codes
 
