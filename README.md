@@ -37,17 +37,19 @@ OpenDrive requires **no custom kernel drivers** (no WinFsp, Dokany, or macFUSE):
 - **macOS:** Built-in localhost `NFSv3` (`nfsserve`)
 - **Linux:** Standard userspace `FUSE3`
 
-Portable archives and native installers (`NSIS` `.exe`, `.dmg`, `.AppImage`, `.deb`) are published via GitHub Releases.
+[GitHub Releases](https://github.com/the-long-ride/opendrive/releases/latest) provides a setup executable and portable ZIP for Windows x64, a DMG and portable ZIP for Apple Silicon macOS, and AppImage, Debian, and tarball packages for Linux x64.
 
 On Windows, uninstalling keeps local data by default. **Clear data** removes downloaded caches and cached avatars. **Clear all OpenDrive data** also removes app settings, account records, pending upload staging, Windows Credential Manager entries managed by OpenDrive, managed MCP registrations and skills, and OpenDrive user environment variables. The uninstaller keeps files in sync folders and backups you exported.
 
 ## Features
 
-- **Full-Viewport Cloud Explorer:** Switch **My Drive** and **Shared with me** scopes with List/Grid views, search, folder caching, multi-select, drag-and-drop uploads, hierarchical sync badges (`Cloud`, `Indexed`, `PartialLocal`, `FullLocal`), and batch Copy/Move/Rename/Delete.
-- **Explicit Sync & Token Refresh:** **Sync Down**, **Sync Up**, and verified **Sync Up & Clear Local**, backed by automatic 50-minute / HTTP `401` single-flight OAuth & Service Account token refresh.
-- **Localhost `206` Streaming & Open-With Rules:** Token-gated `127.0.0.1` `206 Partial Content` video streaming (`2 MiB` chunked `StreamCache` + head/tail pre-warming) with custom per-extension, `@group`, or `*` app launcher overrides.
-- **Themes, UI Fonts & Security:** Dark/Light Bento themes, searchable **UI Font** selector (system, Google Fonts, public `https://` URLs, local `.ttf`/`.otf`/`.ttc`), visual Setup Guide, OS keyring (`SecretStore`), and AES-GCM `.odcred` backups.
-- **In-App Terminal & AI Support:** Credential-masked **Terminal Log** + structured `OD-*` **App Logs** with search/severity filters and copyable version-pinned **AI Support** prompts (`llm.txt`).
+- **Multi-account Cloud Explorer:** Browse **My Drive**, **Shared with me**, **Favorites**, and **Trash** in list or grid view. Search, use Back/Forward and Up, select multiple items, drag files in to upload, and copy, move, rename, or trash files. Favorites are account-scoped shortcuts organized in virtual folders. Trash supports browsing, restoring, and permanently deleting items after confirmation.
+- **File details and collaboration:** The resizable **Details** panel is on by default and can be turned off in Settings. Preview supported text and images, inspect metadata, or view recent activity after separately authorizing [Drive Activity](docs/oauth-setup.md). See file revisions and owner information, copy Drive links, and share with multiple recipients with a result for each.
+- **Sync and local files:** Hydrate files on demand, or use **Sync Down**, **Sync Up**, and **Sync Up & Clear Local**. OpenDrive verifies the cloud copy before clearing the local one. See folder sync badges and live transfer rates, and upload local-only files found in mounted folders.
+- **Streaming and Open With:** Stream videos through a token-protected localhost endpoint with byte-range support. Choose default apps by file extension or media group, with a wildcard fallback.
+- **MCP and AI Agent Setup:** Connect supported AI clients over stdio or authenticated localhost HTTP to browse Drive and view aggregate sync diagnostics. Sessions start read-only. Supported sync and file operations require an explicit, per-account write grant for the server process. Manage MCP registrations and the bundled skill separately in **Settings → AI Agent Setup**. See the [MCP guide](docs/mcp.md).
+- **Languages and appearance:** Choose light or dark Bento, a system or custom UI font, and one of seven languages: English, Vietnamese, Spanish, Simplified Chinese, Japanese, Korean, or Russian.
+- **Credentials and troubleshooting:** Connect using your own OAuth desktop credentials or a service account key. OpenDrive refreshes authorization automatically and supports OS keyring storage and encrypted `.odcred` backups. The **Terminal Log** masks credentials, **App Logs** provide searchable `OD-*` diagnostics, and **AI Support** supplies version-specific troubleshooting prompts.
 
 ## CLI Commands
 
@@ -65,10 +67,11 @@ opendrive rm|delete <account> <remote_path>       # Trash on Drive and remove lo
 opendrive cp|copy <account> <remote_path> [dest]  # Copy Cloud + Local file or folder
 opendrive mv|move <account> <remote_path> <dest>  # Move Cloud + Local file or folder
 opendrive mcp --account <UUID>                     # Start the read-only MCP stdio server
+opendrive agents list                             # List supported agent profiles and integrations
 opendrive --self-check                            # Run built-in end-to-end runtime self-check
 ```
 
-See the [MCP guide](docs/mcp.md) for client setup, authenticated localhost HTTP, and per-account write grants.
+See the [MCP guide](docs/mcp.md) for client setup, authenticated localhost HTTP, per-account write grants, and `opendrive agents` install/uninstall commands.
 
 ## Development Setup
 
@@ -82,13 +85,6 @@ npm run test:gate                       # Format, lint, scripts, and >=95% cover
 ```
 
 ## Roadmap
-
-Completed Explorer milestones (also tracked in [docs/ROADMAP.md](docs/ROADMAP.md)):
-
-- **Explorer Collaboration & History:** File version history (Drive v3 revisions), owner card details (avatar, name, email with one-click copy), multi-email folder/file sharing permissions, and one-click Drive link copy.
-- **Details & Preview Panel (Toggleable, Default ON):** Optional right-side preview/inspector panel (`Settings` toggle) displaying item previews, metadata, and recent file/folder activity.
-- **New `Favorites` & `Trash` Scopes:** Add `Favorites` (user-created shortcuts and custom virtual folder hierarchies for quick navigation) and `Trash` (browse, restore, or permanently delete trashed Drive files/folders) alongside `My Drive` and `Shared with me`.
-- **Built-in MCP Server (AI Agent Integration):** Expose an `opendrive mcp` Model Context Protocol server (`stdio` / localhost) wrapping Explorer listing, sync controls, file operations, and safe diagnostics so AI agents can inspect and operate connected drives with explicit permission/read-only guards.
 
 Planned **Multi-Cloud Provider Support** extends the storage and sync abstraction beyond Google Drive once its file and folder workflows stabilize.
 
