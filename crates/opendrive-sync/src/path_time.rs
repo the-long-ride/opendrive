@@ -137,15 +137,7 @@ pub(crate) fn node_rel_path_in_store(
 // Keep both projections on the same naming and collision rule.
 fn local_names(nodes: &[Node]) -> std::collections::HashMap<i64, String> {
     if cfg!(windows) {
-        crate::deduplicate_windows_names(
-            nodes
-                .iter()
-                .map(|n| (n.display_name.clone(), n.id as NodeId, n.is_folder(), 0))
-                .collect(),
-        )
-        .into_iter()
-        .map(|(name, id, ..)| (id as i64, name))
-        .collect()
+        crate::windows_names::project(nodes)
     } else {
         nodes
             .iter()

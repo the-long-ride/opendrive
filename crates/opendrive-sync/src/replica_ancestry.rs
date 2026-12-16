@@ -151,4 +151,53 @@ mod tests {
             .verified_mounted_replica_path(account, root, wrong_shared)
             .is_err());
     }
+
+    #[test]
+    fn disconnected_cycles_and_trashed_ancestors_have_no_mount_or_shared_destination() {
+        let engine = SyncEngine::new(Store::open_in_memory().unwrap());
+        let account = Uuid::new_v4();
+        let root = engine.seed_root_account(account, "Mine").unwrap();
+        let parent = add_child(&engine, root, root, "parent", "folder");
+        let leaf = add_child(&engine, root, parent, "file", "file");
+        let temp = tempfile::tempdir().unwrap();
+        let mut ancestor = engine.get_node(parent).unwrap().unwrap();
+        for link in [None, Some(parent as i64), Some(0), Some(99999)] {
+            ancestor.parent_id = link;
+            engine.store().lock().upsert_node(&ancestor).unwrap();
+            assert!(engine.node_rel_path(root, leaf).is_none());
+            assert!(engine
+                .verified_mounted_replica_path(account, root, leaf)
+                .is_err());
+            assert!(engine
+                .verified_shared_cache_file(account, leaf, &temp.path().join("cache"), temp.path())
+                .is_err());
+        }
+        ancestor.parent_id = Some(root as i64);
+        ancestor.trashed = true;
+        engine.store().lock().upsert_node(&ancestor).unwrap();
+        assert!(engine
+            .verified_mounted_replica_path(account, root, leaf)
+            .is_err());
+        assert!(engine
+            .verified_mounted_replica_path(account, parent, leaf)
+            .is_err());
+        assert!(!temp.path().join("cache").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn non_component_names_do_not_create_synthetic_local_subtrees() {
+        let engine = SyncEngine::new(Store::open_in_memory().unwrap());
+        let account = Uuid::new_v4();
+        let root = engine.seed_root_account(account, "Drive").unwrap();
+        for raw in ["..", "a/b", "/outside", "a/", "."] {
+            let node = add_child(&engine, root, root, raw, "folder");
+            assert!(engine.node_rel_path(root, node).is_none());
+            assert!(engine
+                .verified_mounted_replica_path(account, root, node)
+                .is_err());
+        }
+        assert!(engine.placeholder_folder_rel_paths(root).is_empty());
+        assert!(engine.local_reconcile_entries(root).is_empty());
+    }
 }

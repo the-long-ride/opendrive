@@ -216,4 +216,70 @@ mod tests {
         std::os::unix::fs::symlink(outside, &alias).unwrap();
         assert!(verify_cache_outside_mount(&alias.join("files"), &root).is_err());
     }
+
+    #[test]
+    fn shared_cache_requires_a_live_mount_and_an_external_regular_directory() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("mount");
+        let cache = temp.path().join("cache");
+        let files = cache.join("files");
+        let err = verify_cache_outside_mount(&files, &root).unwrap_err();
+        assert!(err.to_string().contains("inspect Drive mount"));
+        assert!(!root.exists());
+        fs::create_dir(&root).unwrap();
+        verify_cache_outside_mount(&files, &root).unwrap();
+        assert!(!cache.exists());
+        fs::create_dir(&cache).unwrap();
+        fs::write(&files, b"local").unwrap();
+        let err = verify_cache_outside_mount(&files, &root).unwrap_err();
+        assert!(err.to_string().contains("not a regular directory"));
+        assert_eq!(fs::read(&files).unwrap(), b"local");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn shared_cache_rejects_unresolvable_and_non_directory_ancestors() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("mount");
+        fs::create_dir(&root).unwrap();
+        let unresolved = temp.path().join("missing/../elsewhere/files");
+        assert!(verify_cache_outside_mount(&unresolved, &root).is_err());
+        assert!(!temp.path().join("missing").exists());
+        fs::write(temp.path().join("blocked"), b"local").unwrap();
+        let blocked = temp.path().join("blocked/cache/files");
+        let err = verify_cache_outside_mount(&blocked, &root).unwrap_err();
+        assert!(err.to_string().contains("inspect private download cache"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn invalid_folder_ids_and_failed_creation_leave_no_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = SyncEngine::new(opendrive_store::Store::open_in_memory().unwrap());
+        let account = Uuid::new_v4();
+        let root = engine.seed_root_account(account, "Drive").unwrap();
+        let dest = ReplicaDestination {
+            root: Some(tmp.path()),
+            cache: tmp.path(),
+            mount: None,
+            shared_mount_root: None,
+        };
+        for id in [0, u64::MAX, root + 100] {
+            assert!(matches!(
+                dest.prepare_directory(&engine, account, root, id),
+                Err(SyncError::NotFound)
+            ));
+        }
+        let mut folder = engine.get_node(root).unwrap().unwrap();
+        folder.id = engine.store().lock().reserve_node_id().unwrap();
+        folder.drive_id = "folder".into();
+        folder.parent_id = Some(root as i64);
+        folder.display_name = "a".repeat(4096);
+        engine.store().lock().upsert_node(&folder).unwrap();
+        let err = dest
+            .prepare_directory(&engine, account, root, folder.id as NodeId)
+            .unwrap_err();
+        assert!(err.to_string().contains("prepare local folder"));
+        assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 0);
+    }
 }

@@ -61,16 +61,13 @@ impl SyncEngine {
                 && !meta.file_type().is_symlink()
                 && crate::is_reparse_point(&local_path)
             {
-                let mount = destination
-                    .mount
-                    .filter(|_| destination.root.is_some())
-                    .ok_or_else(|| {
-                        SyncError::Io(
-                            "Cannot verify the existing cloud placeholder in this mount.".into(),
-                        )
-                    })?;
-                let _ = destination.verify_selection(self, node.account_id, root_node, node_id)?;
-                mount.hydrate_cloud_file(&local_path, node_id, expected)?;
+                self.hydrate_existing_placeholder(
+                    destination,
+                    root_node,
+                    &node,
+                    &local_path,
+                    expected,
+                )?;
             } else {
                 let same_cached_path = node.state == NodeState::Cached
                     && self
@@ -152,6 +149,25 @@ impl SyncEngine {
         ))
     }
 
+    fn hydrate_existing_placeholder(
+        &self,
+        destination: ReplicaDestination<'_>,
+        root_node: NodeId,
+        node: &Node,
+        path: &Path,
+        expected: u64,
+    ) -> Result<()> {
+        let mount = destination
+            .mount
+            .filter(|_| destination.root.is_some())
+            .ok_or_else(|| {
+                SyncError::Io("Cannot verify the existing cloud placeholder in this mount.".into())
+            })?;
+        let node_id = node.id as NodeId;
+        let _ = destination.verify_selection(self, node.account_id, root_node, node_id)?;
+        mount.hydrate_cloud_file(path, node_id, expected)
+    }
+
     async fn write_node_chunks_to_tmp(
         &self,
         node_id: NodeId,
@@ -184,3 +200,6 @@ impl SyncEngine {
         Ok(total)
     }
 }
+
+#[cfg(test)]
+mod tests;
