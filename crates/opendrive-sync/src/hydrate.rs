@@ -1,7 +1,6 @@
 //! Folder hydration, real root ID resolution, and top-level item attachment.
 
 use crate::engine::{sync_err, SyncEngine, SHARED_WITH_ME_DRIVE_ID};
-use crate::path_time::parse_rfc3339_ms;
 use crate::{NodeId, Result};
 use opendrive_drive::{DriveClient, DriveFile};
 use opendrive_store::{Node, NodeState, Store};
@@ -83,11 +82,31 @@ impl SyncEngine {
     }
 
     pub async fn hydrate_folder(&self, account_id: Uuid, parent_node: NodeId) -> Result<()> {
+        self.hydrate_folder_inner(account_id, parent_node, false)
+            .await
+    }
+
+    pub(crate) async fn hydrate_for_download(
+        &self,
+        account_id: Uuid,
+        parent_node: NodeId,
+    ) -> Result<()> {
+        self.hydrate_folder_inner(account_id, parent_node, true)
+            .await
+    }
+
+    async fn hydrate_folder_inner(
+        &self,
+        account_id: Uuid,
+        parent_node: NodeId,
+        preserve_replicas: bool,
+    ) -> Result<()> {
         let drive_parent = {
             let store = self.store.lock();
             store
                 .get_node(parent_node as i64)
                 .map_err(sync_err)?
+                .filter(|node| node.account_id == account_id && !node.trashed)
                 .ok_or(crate::SyncError::NotFound)?
                 .drive_id
                 .clone()
@@ -119,6 +138,7 @@ impl SyncEngine {
             let root_id = self.ensure_real_root_id(account_id, &client).await;
             match client.list_top_unparented_files().await {
                 Ok(v) => (root_id, true, v),
+                Err(err) if preserve_replicas => return Err(sync_err(err)),
                 Err(_) => (root_id, false, Vec::new()),
             }
         } else {
@@ -142,7 +162,13 @@ impl SyncEngine {
             } else {
                 parent_node as i64
             };
-            let eff_id = self.upsert_hydrated_entry(&store, account_id, target_parent_id, f)?;
+            let eff_id = self.upsert_hydrated_entry_inner(
+                &store,
+                account_id,
+                target_parent_id,
+                f,
+                preserve_replicas,
+            )?;
             if target_parent_id == parent_node as i64 {
                 seen_ids.insert(eff_id);
             }
@@ -160,7 +186,13 @@ impl SyncEngine {
                         parent_node as i64
                     }
                 });
-            let eff_id = self.upsert_hydrated_entry(&store, account_id, target_parent_id, f)?;
+            let eff_id = self.upsert_hydrated_entry_inner(
+                &store,
+                account_id,
+                target_parent_id,
+                f,
+                preserve_replicas,
+            )?;
             if target_parent_id == parent_node as i64 {
                 seen_ids.insert(eff_id);
             }
@@ -171,8 +203,12 @@ impl SyncEngine {
                     && !seen_ids.contains(&child.drive_id)
                     && !matches!(child.state, NodeState::Dirty | NodeState::Conflict)
                 {
-                    if let Ok(Some(cp)) = store.get_cache_path(child.id) {
-                        crate::replica_paths::remove_regular_non_reparse(std::path::Path::new(&cp));
+                    if !preserve_replicas {
+                        if let Ok(Some(cp)) = store.get_cache_path(child.id) {
+                            crate::replica_paths::remove_regular_non_reparse(std::path::Path::new(
+                                &cp,
+                            ));
+                        }
                     }
                     self.stream_cache.evict_node(child.id as NodeId);
                     let _ = store.trash_node_and_clear(child.id);
@@ -180,83 +216,6 @@ impl SyncEngine {
             }
         }
         Ok(())
-    }
-
-    pub(crate) fn reconcile_cached_state(
-        &self,
-        store: &Store,
-        existing: Option<&Node>,
-        md5: &Option<String>,
-        rev: &Option<String>,
-    ) -> (NodeState, bool, i64) {
-        match existing {
-            Some(cur) if cur.state == NodeState::Cached => {
-                if cur.md5 == *md5 && cur.head_revision == *rev {
-                    (NodeState::Cached, cur.pinned, cur.last_access_ms)
-                } else {
-                    if let Ok(Some(cp)) = store.get_cache_path(cur.id) {
-                        crate::replica_paths::remove_regular_non_reparse(std::path::Path::new(&cp));
-                    }
-                    let _ = store.remove_cache_entry(cur.id);
-                    self.stream_cache.evict_node(cur.id as NodeId);
-                    (NodeState::Placeholder, false, 0)
-                }
-            }
-            _ => (NodeState::Placeholder, false, 0),
-        }
-    }
-
-    pub(crate) fn upsert_hydrated_entry(
-        &self,
-        store: &Store,
-        account_id: Uuid,
-        target_parent_id: i64,
-        f: DriveFile,
-    ) -> Result<String> {
-        let (effective_id, effective_mime, kind) = resolve_drive_target(&f);
-        let existing = store
-            .find_by_drive_id(account_id, &effective_id)
-            .ok()
-            .flatten();
-        if existing
-            .as_ref()
-            .is_some_and(|ex| ex.state == NodeState::Dirty)
-        {
-            return Ok(effective_id);
-        }
-        let id = match existing.as_ref() {
-            Some(ex) => ex.id,
-            None => store.reserve_node_id().map_err(sync_err)?,
-        };
-        let (state, pinned, last_access_ms) =
-            self.reconcile_cached_state(store, existing.as_ref(), &f.md5, &f.head_revision_id);
-        let modified_ms = f
-            .modified_time
-            .as_deref()
-            .map(parse_rfc3339_ms)
-            .unwrap_or(0);
-        store
-            .upsert_node(&Node {
-                id,
-                account_id,
-                drive_id: effective_id.clone(),
-                parent_id: Some(target_parent_id),
-                name: f.name.clone(),
-                display_name: f.name,
-                kind: kind.into(),
-                mime: Some(effective_mime),
-                size: f.size.unwrap_or(0) as i64,
-                md5: f.md5,
-                modified_ms,
-                head_revision: f.head_revision_id,
-                trashed: f.trashed,
-                shared_drive_id: None,
-                state,
-                pinned,
-                last_access_ms,
-            })
-            .map_err(sync_err)?;
-        Ok(effective_id)
     }
 }
 

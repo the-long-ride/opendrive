@@ -1,6 +1,8 @@
 //! Live Windows Cloud Files (`cloud-filter` 0.0.7) `SyncFilter` adapter and root helpers.
 
-use crate::cfapi_placeholders::{deduplicate_windows_names, ensure_existing_placeholder};
+use crate::cfapi_placeholders::{
+    cloud_placeholder_node, deduplicate_windows_names, ensure_existing_placeholder,
+};
 use crate::{ProviderBridge, SyncRootIdentity};
 use cloud_filter::error::{CResult, CloudErrorKind};
 use cloud_filter::filter::{info, ticket, Request, SyncFilter};
@@ -103,34 +105,26 @@ impl CfSyncFilter {
         let root_lower = norm_root.to_string_lossy().to_ascii_lowercase();
         let full_str = norm_full.to_string_lossy();
         if full_str.to_ascii_lowercase().starts_with(&root_lower) {
-            return PathBuf::from(full_str[root_lower.len()..].trim_start_matches(['\\', '/']));
+            let tail = &full_str[root_lower.len()..];
+            if tail.starts_with(['\\', '/']) {
+                return PathBuf::from(tail.trim_start_matches(['\\', '/']));
+            }
         }
         norm_full
     }
 
     fn resolve_path_node(&self, rel: &Path) -> Option<NodeId> {
-        if let Some(id) = self.bridge.node_for_path(rel) {
-            return Some(id);
-        }
         if rel.as_os_str().is_empty() {
             return Some(self.bridge.root_node());
         }
-        let (mut cur, mut built) = (self.bridge.root_node(), PathBuf::new());
-        for comp in rel.components() {
-            if let Component::Normal(name) = comp {
-                built.push(name);
-                cur = match self.bridge.node_for_path(&built) {
-                    Some(cached) => cached,
-                    None => {
-                        let found = self.rt.block_on(self.bridge.lookup_child(cur, name));
-                        let id = found.ok().flatten()?.0;
-                        self.bridge.index_path(built.clone(), id);
-                        id
-                    }
-                };
-            }
+        if !rel
+            .components()
+            .all(|segment| matches!(segment, Component::Normal(_)))
+        {
+            return None;
         }
-        Some(cur)
+        // Paths and previously assigned display names are not identity.
+        cloud_placeholder_node(&self.root_path.join(rel))
     }
 
     fn resolve_request_node(&self, request: &Request) -> Option<NodeId> {
@@ -219,7 +213,7 @@ impl SyncFilter for CfSyncFilter {
     ) -> CResult<()> {
         let parent_id = self
             .resolve_request_node(&request)
-            .unwrap_or_else(|| self.bridge.root_node());
+            .ok_or(CloudErrorKind::MetadataCorrupt)?;
         let rel_parent = self.rel_path(&request.path());
         let raw_entries = self
             .rt
@@ -232,11 +226,16 @@ impl SyncFilter for CfSyncFilter {
         let parent_dir = self.root_path.join(&rel_parent);
         let mut batch = Vec::new();
         for (name, child_id, is_dir, size) in entries {
-            self.bridge.index_path(rel_parent.join(&name), child_id);
             let child_path = parent_dir.join(&name);
-            if child_path.exists() {
-                ensure_existing_placeholder(&child_path, child_id, is_dir, is_dir);
-                continue;
+            match std::fs::symlink_metadata(&child_path) {
+                Ok(_) => {
+                    if cloud_placeholder_node(&child_path) == Some(child_id) {
+                        ensure_existing_placeholder(&child_path, child_id, is_dir, is_dir);
+                    }
+                    continue;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => return Err(CloudErrorKind::MetadataCorrupt),
             }
             let meta = if is_dir {
                 Metadata::directory()

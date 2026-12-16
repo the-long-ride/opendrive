@@ -111,6 +111,17 @@ pub(crate) async fn post_token_form(
         .send()
         .await
         .map_err(|e| AuthError::OAuth(e.to_string()))?;
+    let status = resp.status();
+    if status == reqwest::StatusCode::FORBIDDEN {
+        return Err(AuthError::OAuth(
+            "token endpoint denied access (403)".into(),
+        ));
+    }
+    if status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        return Err(AuthError::OAuth(format!(
+            "token endpoint temporarily unavailable ({status})"
+        )));
+    }
     let body: TokenResponse = resp
         .json()
         .await

@@ -1,0 +1,179 @@
+//! Materialize an individual replica without replacing unrelated local data.
+
+use crate::engine::{sync_err, SyncEngine};
+use crate::path_time::sanitize_name;
+use crate::replica_destination::{local_error, ReplicaDestination};
+use crate::replica_ops::SyncSummary;
+use crate::stream_cache::STREAM_CHUNK_BYTES;
+use crate::{NodeId, Result, SyncError};
+use opendrive_store::{now_ms, Node, NodeState};
+use std::fs;
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
+
+impl SyncEngine {
+    pub(crate) async fn sync_down_file(
+        &self,
+        node: &Node,
+        root_node: NodeId,
+        destination: ReplicaDestination<'_>,
+    ) -> Result<(SyncSummary, Option<PathBuf>)> {
+        let node_id = node.id as NodeId;
+        let _lock = self.node_write_lock(node_id).lock_owned().await;
+        let node = self.sync_down_source(node.account_id, node_id)?;
+        if matches!(node.state, NodeState::Dirty | NodeState::Conflict) {
+            return Err(SyncError::Io(
+                "Local changes are pending. Sync up or resolve the conflict first.".into(),
+            ));
+        }
+        let local_path = match destination.root {
+            Some(root) => {
+                let parent = node.parent_id.ok_or(SyncError::NotFound)? as NodeId;
+                destination.prepare_directory(self, root_node, parent)?;
+                root.join(
+                    self.node_rel_path(root_node, node_id)
+                        .ok_or(SyncError::NotFound)?,
+                )
+            }
+            None => {
+                let cache = destination.cache.join("files");
+                fs::create_dir_all(&cache).map_err(|e| local_error("prepare download cache", e))?;
+                let meta = fs::symlink_metadata(&cache)
+                    .map_err(|e| local_error("inspect download cache", e))?;
+                if !meta.is_dir()
+                    || meta.file_type().is_symlink()
+                    || crate::is_reparse_point(&cache)
+                {
+                    return Err(SyncError::Io(
+                        "Download cache is not a regular directory.".into(),
+                    ));
+                }
+                cache.join(format!("{node_id}-{}", sanitize_name(&node.display_name)))
+            }
+        };
+        let expected = node.size.max(0) as u64;
+        let existing = match fs::symlink_metadata(&local_path) {
+            Ok(meta) => Some(meta),
+            Err(e) if e.kind() == ErrorKind::NotFound => None,
+            Err(e) => return Err(local_error("inspect download destination", e)),
+        };
+        if let Some(meta) = existing {
+            if meta.is_file()
+                && !meta.file_type().is_symlink()
+                && crate::is_reparse_point(&local_path)
+            {
+                let mount = destination.mount.ok_or_else(|| {
+                    SyncError::Io(
+                        "Cannot verify the existing cloud placeholder in this mount.".into(),
+                    )
+                })?;
+                destination.verify_mount()?;
+                mount.hydrate_cloud_file(&local_path, node_id, expected)?;
+            } else {
+                let same_cached_path = node.state == NodeState::Cached
+                    && self
+                        .store
+                        .lock()
+                        .get_cache_path(node.id)
+                        .map_err(sync_err)?
+                        .is_some_and(|path| Path::new(&path) == local_path);
+                if same_cached_path
+                    && meta.is_file()
+                    && meta.len() == expected
+                    && !meta.file_type().is_symlink()
+                    && !crate::is_reparse_point(&local_path)
+                {
+                    return Ok((SyncSummary::default(), Some(local_path)));
+                }
+                return Err(SyncError::Io(
+                    "A different local item already exists at the download destination; it was not replaced.".into(),
+                ));
+            }
+        } else {
+            let parent = local_path.parent().ok_or(SyncError::NotFound)?;
+            let mut staged = tempfile::Builder::new()
+                .prefix(".opendrive-")
+                .suffix(".tmp")
+                .tempfile_in(parent)
+                .map_err(|e| local_error("create download staging file", e))?;
+            let actual = self
+                .write_node_chunks_to_tmp(node_id, expected, staged.as_file_mut())
+                .await?;
+            if actual != expected {
+                return Err(SyncError::Io(
+                    "Drive returned an incomplete download; no file was replaced.".into(),
+                ));
+            }
+            destination.verify_mount()?;
+            if destination.root.is_some() {
+                destination.prepare_directory(
+                    self,
+                    root_node,
+                    node.parent_id.ok_or(SyncError::NotFound)? as NodeId,
+                )?;
+            }
+            let created = staged.persist_noclobber(&local_path).map_err(|e| {
+                local_error("commit download without replacing local files", e.error)
+            })?;
+            if let Some(mount) = destination.mount {
+                mount.register_created_file(&created, node_id);
+            }
+        }
+        destination.verify_mount()?;
+        let bytes_written = expected;
+        let mut updated = node.clone();
+        updated.state = NodeState::Cached;
+        updated.pinned = true;
+        updated.last_access_ms = now_ms();
+        let store = self.store.lock();
+        store
+            .set_cache_entry(
+                node.id,
+                &local_path.to_string_lossy(),
+                bytes_written as i64,
+                true,
+            )
+            .map_err(sync_err)?;
+        store.upsert_node(&updated).map_err(sync_err)?;
+        Ok((
+            SyncSummary {
+                downloaded_files: 1,
+                bytes_transferred: bytes_written,
+                ..SyncSummary::default()
+            },
+            Some(local_path),
+        ))
+    }
+
+    async fn write_node_chunks_to_tmp(
+        &self,
+        node_id: NodeId,
+        size: u64,
+        f: &mut std::fs::File,
+    ) -> Result<u64> {
+        if size == 0 {
+            let data = self.read_cached_range(node_id, 0, 0, 0).await?;
+            if !data.is_empty() {
+                f.write_all(&data)
+                    .map_err(|e| SyncError::Io(e.to_string()))?;
+            }
+            f.flush().map_err(|e| SyncError::Io(e.to_string()))?;
+            return Ok(data.len() as u64);
+        }
+        let mut offset = 0u64;
+        let mut total = 0u64;
+        while offset < size {
+            let req_len = (size - offset).min(STREAM_CHUNK_BYTES) as u32;
+            let chunk = self.read_cached_range(node_id, offset, req_len, 2).await?;
+            if chunk.is_empty() {
+                break;
+            }
+            f.write_all(&chunk)
+                .map_err(|e| SyncError::Io(e.to_string()))?;
+            offset += chunk.len() as u64;
+            total += chunk.len() as u64;
+        }
+        f.flush().map_err(|e| SyncError::Io(e.to_string()))?;
+        Ok(total)
+    }
+}

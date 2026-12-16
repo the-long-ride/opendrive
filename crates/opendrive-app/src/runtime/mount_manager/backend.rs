@@ -2,7 +2,7 @@
 
 use crate::runtime::bridge_types::str_err;
 use opendrive_core::Account;
-use opendrive_sync::VfsEngine;
+use opendrive_sync::{NodeId, VfsEngine};
 use std::any::Any;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -44,6 +44,13 @@ pub trait MountBackend: Send + Sync {
             Ok(None)
         }
     }
+    fn owns_cloud_directory(&self, _path: &Path, _node: NodeId, _sync_root: bool) -> bool {
+        false
+    }
+    fn hydrate_cloud_file(&self, _path: &Path, _node: NodeId, _size: u64) -> Result<(), String> {
+        Err("Existing cloud placeholder cannot be verified for this mount.".into())
+    }
+    fn register_created_file(&self, _file: &std::fs::File, _node: NodeId) {}
     fn dehydrate_path(&self, path: &Path) {
         let _ = path;
     }

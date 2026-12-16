@@ -28,7 +28,7 @@ OpenDrive is a free, open-source, multi-account Google Drive desktop client buil
 | Code | Severity | Title | Recommended Fix |
 | --- | --- | --- | --- |
 | `OD-AUTH-001` | ERROR | Invalid or rejected OAuth client credentials | Open Re-auth -> **Credentials** and verify Client ID & Client Secret from Google Cloud Console (Desktop App). |
-| `OD-AUTH-002` | ERROR | OAuth token expired or revoked | Background polling/Drive calls auto-refresh at 50m and on HTTP 401; if refresh fails, click **Sign In** on the account card (publish OAuth consent screen if hitting the 7-day Testing limit). |
+| `OD-AUTH-002` | ERROR | Drive access failed; a confirmed OAuth `invalid_grant` means the saved session expired or was revoked | If OpenDrive prompts for sign-in, use its in-app sign-in action. A temporary error or HTTP 403 is not proof of expiry. If the Google consent screen is in Testing, check its 7-day token limit. |
 | `OD-AUTH-003` | WARN | Browser launch or loopback redirect interrupted | Use **Copy Link** to open the Google OAuth URL in a browser manually and verify `127.0.0.1` loopback is allowed. |
 | `OD-AUTH-004` | ERROR | Service Account JSON or JWT exchange failed | Verify the `.json` key format, system clock (NTP), and Drive folder sharing with `client_email`. |
 | `OD-AUTH-005` | ERROR | OS keyring or secret store unavailable | Unlock the OS keyring / secret service or restore via encrypted `.odcred` backup. |

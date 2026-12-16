@@ -6,14 +6,14 @@ kind: "architecture"
 status: "verified"
 summary: "Node.js scripts enforcing LOC/compression limits, static safety checks, cross-OS desktop binary launching, PR change routing, release packaging, and 95% coverage gates."
 tags: ["ci", "quality-gate", "lint", "loc", "coverage", "desktop-launch"]
-source_paths: [".github/workflows/release.yml","crates/opendrive-app/src/runtime/uninstall.rs","crates/opendrive-app/src/runtime/uninstall/environment.rs","crates/opendrive-app/src/runtime/uninstall/environment_tests.rs","crates/opendrive-app/src/runtime/uninstall/profile_tests.rs","crates/opendrive-app/src/runtime/uninstall/tests.rs","crates/opendrive-auth/src/windows_keyring.rs","scripts/ci-changes.mjs","scripts/generate-release-notes.mjs","scripts/launch-desktop.mjs","scripts/lib/desktop-launch.mjs","scripts/lib/source-policy.mjs","scripts/lint.mjs","scripts/loc-lint.mjs","scripts/release-gate.sh","scripts/test-coverage-node.mjs","scripts/test-coverage-rust.mjs","scripts/test/ci-changes.test.mjs","scripts/test/desktop-launch.test.mjs","scripts/test/lint.test.mjs","scripts/test/loc-lint.test.mjs","scripts/test/quality-gate.test.mjs","scripts/test/release-gate.test.mjs","scripts/test/release-notes.test.mjs","scripts/test/release-packaging.test.mjs","scripts/test/source-policy.test.mjs","scripts/test/validate-specs.test.mjs","scripts/validate-specs.mjs","scripts/windows/stop-opendrive.ps1",".github/workflows/quality-gate.yml","scripts/windows/build-installer.ps1","scripts/windows/installer.nsi","scripts/windows/test-installer-upgrade.ps1"]
+source_paths: [".github/workflows/quality-gate.yml",".github/workflows/release.yml","Cargo.toml","crates/opendrive-app/src/runtime/uninstall.rs","crates/opendrive-app/src/runtime/uninstall/environment.rs","crates/opendrive-app/src/runtime/uninstall/environment_tests.rs","crates/opendrive-app/src/runtime/uninstall/profile_tests.rs","crates/opendrive-app/src/runtime/uninstall/tests.rs","crates/opendrive-auth/src/windows_keyring.rs","scripts/ci-changes.mjs","scripts/generate-release-notes.mjs","scripts/launch-desktop.mjs","scripts/lib/desktop-launch.mjs","scripts/lib/source-policy.mjs","scripts/lint.mjs","scripts/loc-lint.mjs","scripts/release-gate.sh","scripts/test-coverage-node.mjs","scripts/test-coverage-rust.mjs","scripts/test/ci-changes.test.mjs","scripts/test/desktop-launch.test.mjs","scripts/test/lint.test.mjs","scripts/test/loc-lint.test.mjs","scripts/test/quality-gate.test.mjs","scripts/test/release-gate.test.mjs","scripts/test/release-notes.test.mjs","scripts/test/release-packaging.test.mjs","scripts/test/source-policy.test.mjs","scripts/test/validate-specs.test.mjs","scripts/validate-specs.mjs","scripts/windows/build-installer.ps1","scripts/windows/installer.nsi","scripts/windows/stop-opendrive.ps1","scripts/windows/test-installer-upgrade.ps1"]
 related_specs: ["architecture.workspace-overview", "feature.control-center-ui", "interface.cli-http-bridge"]
-last_doc_update_at: "2026-12-01T03:20:02.179Z"
-last_verified_at: "2026-12-01T03:22:20.701Z"
-last_verified_code_commit: "909bb762a9d020d5691a1135c12203252eb3d07b"
-last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
-last_source_change_at: "2026-11-30T13:05:30+07:00"
-source_fingerprint: "sha256:0325df1bd102628b5e8ea8d287458b0bed35055daba2243221bd5b06dbd86756"
+last_doc_update_at: "2026-12-16T10:08:40.551Z"
+last_verified_at: "2026-12-16T10:08:40.551Z"
+last_verified_code_commit: "2dc1bcae01b7c15dd473002a9306088ffd1dd15a"
+last_source_change_commit: "f4b99e9cbf7c74162c895eb2a10180e267f92d6a"
+last_source_change_at: "2026-12-01T11:06:22+07:00"
+source_fingerprint: "sha256:752c00c1972f8124384ba985a07c94086dfa738c599f982689bd13de2c937c25"
 ---
 # Quality Gate, Desktop Launcher, and CI Scripts
 
@@ -37,7 +37,10 @@ Provides cross-OS desktop launch helpers, policy linters, PR area classification
 
 - Linux AppImage packaging verifies the SHA-256 of tagged tool and runtime downloads and supplies the runtime explicitly to appimagetool.
 
+Installer versions, the app’s About version, and release notes use the same Cargo workspace version. A version bump updates the local crate constraints and Cargo.lock; it does not create a Git tag or publish installers.
+
 ## Code map
+- `Cargo.toml` — Canonical app and workspace crate version inherited by the desktop app.
 - `scripts/windows/build-installer.ps1` — Shared Windows release command for local builds and CI. Builds the x64 binary, packages setup and ZIP, and prints source provenance and the setup SHA-256.
 - `scripts/windows/installer.nsi` — NSIS installer and uninstaller definition compiled by the shared command.
 - `scripts/windows/test-installer-upgrade.ps1` — Runs a compiled silent upgrade with isolated registry and shortcut paths. Checks that setup replaces the installed executable and leaves an unrelated portable process running.

@@ -8,12 +8,12 @@ summary: "UI-agnostic domain models, Open-With media classification/rules, JSON 
 tags: ["architecture", "core", "accounts", "settings", "open-rules", "controller", "platform", "tray", "virtual-drive", "this-pc"]
 source_paths: ["crates/opendrive-core/src/accounts_io.rs","crates/opendrive-core/src/controller.rs","crates/opendrive-core/src/credentials_io.rs","crates/opendrive-core/src/error_codes.rs","crates/opendrive-core/src/lib.rs","crates/opendrive-core/src/open_rules.rs","crates/opendrive-core/src/settings_io.rs","crates/opendrive-core/tests/core_coverage_tests.rs","crates/opendrive-core/tests/core_tests.rs","crates/opendrive-core/tests/open_rules_tests.rs","crates/opendrive-core/tests/ui_language_tests.rs","crates/opendrive-platform/src/drive_letter.rs","crates/opendrive-platform/src/drive_mount.rs","crates/opendrive-platform/src/explorer_quota.rs","crates/opendrive-platform/src/lib.rs","crates/opendrive-platform/src/mount_cleanup.rs","crates/opendrive-platform/src/tray.rs","crates/opendrive-platform/src/windows_startup.rs","crates/opendrive-platform/tests/explorer_quota_tests.rs","crates/opendrive-platform/tests/platform_coverage_tests.rs"]
 related_specs: ["feature.oauth-credentials", "architecture.sqlite-store", "workflow.sync-hydration-conflicts", "interface.cli-http-bridge", "feature.control-center-ui", "reference.error-codes"]
-last_doc_update_at: "2026-11-30T05:55:01.765Z"
-last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
+last_doc_update_at: "2026-12-16T10:08:40.551Z"
+last_verified_at: "2026-12-16T10:08:40.551Z"
+last_verified_code_commit: "2dc1bcae01b7c15dd473002a9306088ffd1dd15a"
 last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
 last_source_change_at: "2026-11-30T13:05:30+07:00"
-source_fingerprint: "sha256:5d6b1268beffee7c7f56620f2e8cd7f6bde0b37b71afa2e4430e8144e5a9c7c3"
+source_fingerprint: "sha256:7f221ce632b9b8ffd44835affdc9572b80c3eebbae86a10ab9e2795616760896"
 ---
 
 # Workspace core domain, settings, and platform integration
@@ -34,7 +34,7 @@ Out of scope for these two crates: OAuth token exchange and OS keyring storage (
 - `Settings` configures `root_path`, `cache_dir`, `cache_max_size` (default `10 GiB`), `bandwidth_limit: Option<u64>` (default `None`), `autostart` (`false`), `check_updates` (`false`), `docs_mode: DocsMode` (`Link` default, or `ExportOffice`), `virtual_drive_enabled: bool` (`#[serde(default)]`, default `false`), `virtual_drive_letter: String` (`#[serde(default = "default_virtual_drive_letter")]`, default `"O"`), `ignored_release_version: Option<String>`, `open_with_rules: Vec<OpenWithRule>` (`#[serde(default)]`, default empty), `explorer_folder_cache: bool` (`#[serde(default = "default_enabled")]`, default `true`), and `ui_font_family: Option<String>` (`#[serde(default)]`, default `None`). Legacy `settings.json` files omitting the newer fields deserialize cleanly with defaults.
 - `Settings.ui_language` stores the chosen desktop locale. Older settings default to English. Supported locales are English, Vietnamese, Spanish, Simplified Chinese, Japanese, Korean, and Russian.
 - `Settings.mcp_write_accounts` stores the set of accounts that can receive an explicit MCP write grant. It defaults to an empty set.
-- `error_codes.rs` defines `LogSeverity`, `DiagnosticCode`, `DIAGNOSTIC_CODES` (`OD-AUTH-*`, `OD-SYNC-*`, `OD-MNT-*`, `OD-STRM-*`, `OD-CFG-*`, `OD-FONT-*`), `lookup_diagnostic`, and `infer_diagnostic_code`.
+- `error_codes.rs` defines `LogSeverity`, `DiagnosticCode`, `DIAGNOSTIC_CODES` (`OD-AUTH-*`, `OD-SYNC-*`, `OD-MNT-*`, `OD-STRM-*`, `OD-CFG-*`, `OD-FONT-*`), `lookup_diagnostic`, and `infer_diagnostic_code`. `OD-AUTH-002` guidance explains Drive access failures without claiming token expiry from a diagnostic alone.
 - `open_rules.rs` defines `MediaKind` (`Folder`, `Image`, `Video`, `Pdf`, `Audio`, `Archive`, `CodeText`, `NativeDoc`, `Other`), `OpenWithRule { pattern, app_command }`, `classify_media_kind(name, mime)`, `resolve_open_app(rules, name, mime)`, `normalize_rule_tokens(pattern)` / `validate_open_with_rule(pattern, app_command, existing, ignore_index)` (canonicalizing tokens, checking balanced quotes, and preventing overlapping extension/group assignments across apps), and `supports_http_stream_arg(app_command)`.
 - `AccountManager` manages in-memory lists of `Account` and `CredentialSet` with lookup/mutation methods returning `CoreError::AccountNotFound(Uuid)` or `CoreError::CredentialNotFound(Uuid)` when absent.
 

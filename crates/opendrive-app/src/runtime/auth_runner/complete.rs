@@ -207,7 +207,7 @@ impl Bridge {
             account_id,
             &self.ctrl,
             &self.secrets,
-            self.mounts.token_url_override(),
+            &self.mounts,
         );
         self.engine.set_drive_client(account_id, drive);
         let root_id = self

@@ -3020,7 +3020,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-app"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -3059,7 +3059,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-auth"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "base64 0.22.1",
  "keyring",
@@ -3080,7 +3080,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -3090,7 +3090,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-drive"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "bytes",
  "opendrive-fake-drive",
@@ -3103,7 +3103,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-fake-drive"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "serde_json",
  "tokio",
@@ -3111,7 +3111,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-fs-linux"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "fuser",
  "libc",
@@ -3122,7 +3122,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-fs-macos"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -3137,7 +3137,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-fs-windows"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "bytes",
  "cloud-filter",
@@ -3150,7 +3150,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-platform"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "dirs",
  "open",
@@ -3161,7 +3161,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-store"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "rusqlite",
  "thiserror 1.0.69",
@@ -3170,7 +3170,7 @@ dependencies = [
 
 [[package]]
 name = "opendrive-sync"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -3180,6 +3180,7 @@ dependencies = [
  "parking_lot",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 1.0.69",
  "tokio",
  "tracing",

@@ -2,8 +2,9 @@
 
 use crate::engine::SyncEngine;
 use crate::NodeId;
+use opendrive_store::Node;
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 impl SyncEngine {
     pub fn node_rel_path(&self, root_node: NodeId, node_id: NodeId) -> Option<PathBuf> {
@@ -19,8 +20,19 @@ impl SyncEngine {
                 return None;
             }
             let node = store.get_node(cur).ok().flatten()?;
-            parts.push(node.effective_name().to_string());
-            cur = node.parent_id?;
+            let parent = node.parent_id?;
+            let name = if cfg!(windows) {
+                local_names(&store.list_children(parent).ok()?)
+                    .get(&node.id)?
+                    .clone()
+            } else {
+                node.effective_name().to_owned()
+            };
+            if !is_component(&name) {
+                return None;
+            }
+            parts.push(name);
+            cur = parent;
         }
         parts.reverse();
         let mut out = PathBuf::new();
@@ -63,11 +75,15 @@ impl SyncEngine {
             let Ok(children) = store.list_children(pid) else {
                 continue;
             };
+            let names = local_names(&children);
             for child in children {
                 if child.kind != "folder" {
                     continue;
                 }
-                let child_rel = rel.join(&child.display_name);
+                let Some(name) = names.get(&child.id).filter(|name| is_component(name)) else {
+                    continue;
+                };
+                let child_rel = rel.join(name);
                 let has_grand = store
                     .list_children(child.id)
                     .map(|v| !v.is_empty())
@@ -90,11 +106,15 @@ impl SyncEngine {
             let Ok(children) = store.list_children(pid) else {
                 continue;
             };
+            let names = local_names(&children);
             for child in children {
                 if child.trashed {
                     continue;
                 }
-                let child_rel = rel.join(child.effective_name());
+                let Some(name) = names.get(&child.id).filter(|name| is_component(name)) else {
+                    continue;
+                };
+                let child_rel = rel.join(name);
                 let is_dir = child.is_folder();
                 out.push((child_rel.clone(), child.id as NodeId, is_dir));
                 if is_dir {
@@ -104,6 +124,33 @@ impl SyncEngine {
         }
         out
     }
+}
+
+// The store's native listing order is also the Cloud Files provider's order.
+// Keep both projections on the same naming and collision rule.
+fn local_names(nodes: &[Node]) -> std::collections::HashMap<i64, String> {
+    if cfg!(windows) {
+        crate::deduplicate_windows_names(
+            nodes
+                .iter()
+                .map(|n| (n.display_name.clone(), n.id as NodeId, n.is_folder(), 0))
+                .collect(),
+        )
+        .into_iter()
+        .map(|(name, id, ..)| (id as i64, name))
+        .collect()
+    } else {
+        nodes
+            .iter()
+            .map(|n| (n.id, n.effective_name().to_owned()))
+            .collect()
+    }
+}
+
+fn is_component(name: &str) -> bool {
+    let mut parts = Path::new(name).components();
+    matches!(parts.next(), Some(Component::Normal(segment)) if segment == name)
+        && parts.next().is_none()
 }
 
 pub(crate) fn sanitize_name(name: &str) -> String {

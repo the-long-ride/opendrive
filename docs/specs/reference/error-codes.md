@@ -6,14 +6,14 @@ kind: "interface"
 status: "verified"
 summary: "Structured OD-* diagnostic error/warning code catalog in opendrive-core paired with credential-masked AppLogHub capture for Terminal Log, App Logs, and AI support reference."
 tags: ["error-codes", "logging", "diagnostics", "masking", "llm"]
-source_paths: ["crates/opendrive-app/src/runtime/app_logs.rs", "crates/opendrive-app/src/runtime/log_mask.rs", "crates/opendrive-app/src/runtime/mcp/server.rs", "crates/opendrive-app/src/runtime/mcp/tools_tests.rs", "crates/opendrive-app/tests/diagnostics_and_logging_tests.rs", "crates/opendrive-app/tests/terminal_and_logs_cov_tests.rs", "crates/opendrive-core/src/error_codes.rs", "llm.txt", "scripts/test/release-packaging.test.mjs"]
+source_paths: ["crates/opendrive-app/src/runtime/app_logs.rs","crates/opendrive-app/src/runtime/log_mask.rs","crates/opendrive-app/src/runtime/mcp/server.rs","crates/opendrive-app/src/runtime/mcp/tools_tests.rs","crates/opendrive-app/src/runtime/mount_manager/reauth_alerts.rs","crates/opendrive-app/tests/diagnostics_and_logging_tests.rs","crates/opendrive-app/tests/terminal_and_logs_cov_tests.rs","crates/opendrive-auth/src/lib.rs","crates/opendrive-core/src/error_codes.rs","llm.txt","scripts/test/release-packaging.test.mjs"]
 related_specs: ["architecture.workspace-overview", "feature.control-center-ui", "interface.cli-http-bridge"]
-last_doc_update_at: "2026-11-30T05:55:01.765Z"
-last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
-last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
-last_source_change_at: "2026-11-30T13:05:30+07:00"
-source_fingerprint: "sha256:0eb3d4e0c5b43f6f6330707b429bd7b3018991bbce932d44ab3ff6254e3947aa"
+last_doc_update_at: "2026-12-16T10:08:40.551Z"
+last_verified_at: "2026-12-16T10:08:40.551Z"
+last_verified_code_commit: "2dc1bcae01b7c15dd473002a9306088ffd1dd15a"
+last_source_change_commit: "f4b99e9cbf7c74162c895eb2a10180e267f92d6a"
+last_source_change_at: "2026-12-01T11:06:22+07:00"
+source_fingerprint: "sha256:b4335e75e919ae1ae68e10c1ab280bdc0e49161b3fa0d6231b34c553855091a6"
 ---
 # OpenDrive Error and Warning Codes
 
@@ -30,7 +30,7 @@ Defines OpenDrive's structured `OD-*` error and warning catalog paired with auto
 | Code | Severity | Meaning | Recovery |
 | --- | --- | --- | --- |
 | `OD-AUTH-001` | ERROR | Invalid or rejected OAuth client credentials (`invalid_client` / `unauthorized_client`) | Open Re-auth -> **Credentials** and verify the Desktop App Client ID & Secret from Google Cloud Console. |
-| `OD-AUTH-002` | ERROR | OAuth token expired or revoked (`invalid_grant`, or poller `"auth"` failure after auto-refresh) | Drive calls auto-refresh at 50m and on HTTP 401; if refresh fails, click **Sign In** on the account row (or publish the consent screen beyond 7-day Testing). |
+| `OD-AUTH-002` | ERROR | Drive access failed; a confirmed OAuth `invalid_grant` means the saved session expired or was revoked. A generic poller auth error is not proof of expiry. | Use **Sign In** in the in-app prompt when shown. Temporary errors and HTTP 403 do not force a sign-in. If the Google consent screen is in Testing, check its 7-day token limit. |
 | `OD-AUTH-003` | WARN | Browser launch or `127.0.0.1` loopback redirect interrupted | Use **Copy Link** to paste the Google sign-in URL into any browser manually. |
 | `OD-AUTH-004` | ERROR | Service Account JSON invalid or JWT exchange failed | Re-select/paste a valid Service Account `.json` key, confirm system clock accuracy, and share target Drive folders with `client_email`. |
 | `OD-AUTH-005` | ERROR | OS keyring or secret store unavailable | Unlock the OS keyring / secret service or export/import accounts via encrypted `.odcred` backup. |
