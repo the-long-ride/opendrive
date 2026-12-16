@@ -13,7 +13,7 @@ last_verified_at: "2026-12-16T18:56:06.503Z"
 last_verified_code_commit: "66c06c5c03b590147eee4aa09c19761e9cf8bb8a"
 last_source_change_commit: "66c06c5c03b590147eee4aa09c19761e9cf8bb8a"
 last_source_change_at: "2026-12-16T18:26:33+07:00"
-source_fingerprint: "sha256:8e21186ff8bdba02a1d13ba594ccfa4d4a38382449050dbd7c69b0e358ddde12"
+source_fingerprint: "sha256:7b0ffb9e7b998f8ae58907188c4127fc3dc60082b54642d5015328ec9d8099a2"
 ---
 # CLI Commands, Synchronous Control Bridge, and Auth Runners
 
