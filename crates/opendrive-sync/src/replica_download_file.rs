@@ -1,8 +1,9 @@
 //! Materialize an individual replica without replacing unrelated local data.
 
 use crate::engine::{sync_err, SyncEngine};
-use crate::path_time::sanitize_name;
-use crate::replica_destination::{local_error, ReplicaDestination};
+use crate::replica_destination::{
+    local_error, private_replica_cache_file, unverified_mount_path, ReplicaDestination,
+};
 use crate::replica_ops::SyncSummary;
 use crate::stream_cache::STREAM_CHUNK_BYTES;
 use crate::{NodeId, Result, SyncError};
@@ -21,6 +22,7 @@ impl SyncEngine {
         let node_id = node.id as NodeId;
         let _lock = self.node_write_lock(node_id).lock_owned().await;
         let node = self.sync_down_source(node.account_id, node_id)?;
+        let rel = destination.verify_selection(self, node.account_id, root_node, node_id)?;
         if matches!(node.state, NodeState::Dirty | NodeState::Conflict) {
             return Err(SyncError::Io(
                 "Local changes are pending. Sync up or resolve the conflict first.".into(),
@@ -29,11 +31,8 @@ impl SyncEngine {
         let local_path = match destination.root {
             Some(root) => {
                 let parent = node.parent_id.ok_or(SyncError::NotFound)? as NodeId;
-                destination.prepare_directory(self, root_node, parent)?;
-                root.join(
-                    self.node_rel_path(root_node, node_id)
-                        .ok_or(SyncError::NotFound)?,
-                )
+                destination.prepare_directory(self, node.account_id, root_node, parent)?;
+                root.join(rel.ok_or_else(unverified_mount_path)?)
             }
             None => {
                 let cache = destination.cache.join("files");
@@ -48,7 +47,7 @@ impl SyncEngine {
                         "Download cache is not a regular directory.".into(),
                     ));
                 }
-                cache.join(format!("{node_id}-{}", sanitize_name(&node.display_name)))
+                private_replica_cache_file(destination.cache, &node)
             }
         };
         let expected = node.size.max(0) as u64;
@@ -62,12 +61,15 @@ impl SyncEngine {
                 && !meta.file_type().is_symlink()
                 && crate::is_reparse_point(&local_path)
             {
-                let mount = destination.mount.ok_or_else(|| {
-                    SyncError::Io(
-                        "Cannot verify the existing cloud placeholder in this mount.".into(),
-                    )
-                })?;
-                destination.verify_mount()?;
+                let mount = destination
+                    .mount
+                    .filter(|_| destination.root.is_some())
+                    .ok_or_else(|| {
+                        SyncError::Io(
+                            "Cannot verify the existing cloud placeholder in this mount.".into(),
+                        )
+                    })?;
+                let _ = destination.verify_selection(self, node.account_id, root_node, node_id)?;
                 mount.hydrate_cloud_file(&local_path, node_id, expected)?;
             } else {
                 let same_cached_path = node.state == NodeState::Cached
@@ -104,10 +106,15 @@ impl SyncEngine {
                     "Drive returned an incomplete download; no file was replaced.".into(),
                 ));
             }
-            destination.verify_mount()?;
-            if destination.root.is_some() {
+            let current =
+                destination.verify_selection(self, node.account_id, root_node, node_id)?;
+            if let Some(root) = destination.root {
+                if current.map(|rel| root.join(rel)).as_ref() != Some(&local_path) {
+                    return Err(unverified_mount_path());
+                }
                 destination.prepare_directory(
                     self,
+                    node.account_id,
                     root_node,
                     node.parent_id.ok_or(SyncError::NotFound)? as NodeId,
                 )?;
@@ -115,11 +122,11 @@ impl SyncEngine {
             let created = staged.persist_noclobber(&local_path).map_err(|e| {
                 local_error("commit download without replacing local files", e.error)
             })?;
-            if let Some(mount) = destination.mount {
+            if let Some(mount) = destination.mount.filter(|_| destination.root.is_some()) {
                 mount.register_created_file(&created, node_id);
             }
         }
-        destination.verify_mount()?;
+        let _ = destination.verify_selection(self, node.account_id, root_node, node_id)?;
         let bytes_written = expected;
         let mut updated = node.clone();
         updated.state = NodeState::Cached;

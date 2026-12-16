@@ -211,3 +211,90 @@ async fn fresh_sync_down_listing_preserves_edited_replicas_on_revision_change_an
         b"another local edit"
     );
 }
+struct CacheOnlyTestMount(std::sync::atomic::AtomicBool);
+
+impl opendrive_sync::ReplicaMountGuard for CacheOnlyTestMount {
+    fn is_active(&self) -> bool {
+        self.0.load(std::sync::atomic::Ordering::Relaxed)
+    }
+    fn owns_cloud_directory(&self, _: &std::path::Path, _: u64, _: bool) -> bool {
+        panic!("a Shared with me cache download must not inspect a cloud directory")
+    }
+    fn hydrate_cloud_file(
+        &self,
+        _: &std::path::Path,
+        _: u64,
+        _: u64,
+    ) -> opendrive_sync::Result<()> {
+        panic!("a Shared with me cache download must not hydrate a placeholder")
+    }
+    fn register_created_file(&self, _: &std::fs::File, _: u64) {
+        panic!("a Shared with me cache download must not register a placeholder")
+    }
+}
+
+#[tokio::test]
+async fn only_verified_same_account_shared_items_use_cache_under_an_active_mount() {
+    let f = Fixture::new(vec![remote(
+        "shared",
+        "received.txt",
+        "external-owner",
+        false,
+    )])
+    .await;
+    f.drive.mark_shared_with_me("shared");
+    let shared_tree = f.engine.seed_shared_with_me_root(f.account).unwrap();
+    f.engine
+        .hydrate_folder(f.account, shared_tree)
+        .await
+        .unwrap();
+    let item = f
+        .engine
+        .resolve_remote_path(shared_tree, "received.txt")
+        .unwrap();
+    assert!(f.engine.node_rel_path(f.root, item).is_none());
+
+    let root = f.dir.join("mount");
+    let cache = f.dir.join("cache");
+    std::fs::create_dir_all(&root).unwrap();
+    let lease = CacheOnlyTestMount(std::sync::atomic::AtomicBool::new(true));
+    let result = f
+        .engine
+        .sync_down_guarded(f.account, f.root, item, Some(&root), &cache, Some(&lease))
+        .await;
+    let (summary, path) = result.expect("verified shared content has its own cache route");
+    assert_eq!(summary.downloaded_files, 1);
+    let path = path.unwrap();
+    assert_eq!(path.parent(), Some(cache.join("files").as_path()));
+    assert_eq!(std::fs::read(&path).unwrap(), b"data");
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+
+    let other = Uuid::new_v4();
+    let other_root = f.engine.seed_root_account(other, "other").unwrap();
+    assert!(f
+        .engine
+        .sync_down_guarded(other, other_root, item, Some(&root), &cache, Some(&lease))
+        .await
+        .is_err());
+
+    let mut entry = f.engine.get_node(item).unwrap().unwrap();
+    entry.parent_id = Some(other_root as i64);
+    f.engine.store().lock().upsert_node(&entry).unwrap();
+    assert!(f
+        .engine
+        .sync_down_guarded(f.account, f.root, item, Some(&root), &cache, Some(&lease))
+        .await
+        .is_err());
+
+    entry.parent_id = Some(shared_tree as i64);
+    f.engine.store().lock().upsert_node(&entry).unwrap();
+    lease.0.store(false, std::sync::atomic::Ordering::Relaxed);
+    assert!(f
+        .engine
+        .sync_down_guarded(f.account, f.root, item, Some(&root), &cache, Some(&lease))
+        .await
+        .is_err());
+    assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
+    assert_eq!(std::fs::read_dir(cache.join("files")).unwrap().count(), 1);
+    assert_eq!(std::fs::read(path).unwrap(), b"data");
+}

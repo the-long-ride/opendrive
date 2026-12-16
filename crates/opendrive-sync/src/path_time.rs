@@ -2,44 +2,13 @@
 
 use crate::engine::SyncEngine;
 use crate::NodeId;
-use opendrive_store::Node;
+use opendrive_store::{Node, Store};
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 
 impl SyncEngine {
     pub fn node_rel_path(&self, root_node: NodeId, node_id: NodeId) -> Option<PathBuf> {
-        if node_id == root_node {
-            return Some(PathBuf::new());
-        }
-        let store = self.store.lock();
-        let mut cur = node_id as i64;
-        let mut seen = HashSet::new();
-        let mut parts = Vec::new();
-        while cur != root_node as i64 {
-            if !seen.insert(cur) || cur <= 0 {
-                return None;
-            }
-            let node = store.get_node(cur).ok().flatten()?;
-            let parent = node.parent_id?;
-            let name = if cfg!(windows) {
-                local_names(&store.list_children(parent).ok()?)
-                    .get(&node.id)?
-                    .clone()
-            } else {
-                node.effective_name().to_owned()
-            };
-            if !is_component(&name) {
-                return None;
-            }
-            parts.push(name);
-            cur = parent;
-        }
-        parts.reverse();
-        let mut out = PathBuf::new();
-        for p in parts {
-            out.push(p);
-        }
-        Some(out)
+        node_rel_path_in_store(&self.store.lock(), root_node, node_id)
     }
 
     pub fn resolve_remote_path(&self, root_node: NodeId, rel_path: &str) -> Option<NodeId> {
@@ -124,6 +93,44 @@ impl SyncEngine {
         }
         out
     }
+}
+
+pub(crate) fn node_rel_path_in_store(
+    store: &Store,
+    root_node: NodeId,
+    node_id: NodeId,
+) -> Option<PathBuf> {
+    if node_id == root_node {
+        return Some(PathBuf::new());
+    }
+    let mut cur = node_id as i64;
+    let mut seen = HashSet::new();
+    let mut parts = Vec::new();
+    while cur != root_node as i64 {
+        if !seen.insert(cur) || cur <= 0 {
+            return None;
+        }
+        let node = store.get_node(cur).ok().flatten()?;
+        let parent = node.parent_id?;
+        let name = if cfg!(windows) {
+            local_names(&store.list_children(parent).ok()?)
+                .get(&node.id)?
+                .clone()
+        } else {
+            node.effective_name().to_owned()
+        };
+        if !is_component(&name) {
+            return None;
+        }
+        parts.push(name);
+        cur = parent;
+    }
+    parts.reverse();
+    let mut out = PathBuf::new();
+    for p in parts {
+        out.push(p);
+    }
+    Some(out)
 }
 
 // The store's native listing order is also the Cloud Files provider's order.

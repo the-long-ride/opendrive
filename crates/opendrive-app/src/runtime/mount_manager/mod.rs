@@ -59,7 +59,7 @@ pub struct MountManager {
     sync_mutex: Mutex<()>,
     pub(super) pending_notice: Mutex<Option<(bool, String)>>,
     pub(super) needs_refresh: AtomicBool,
-    pub(super) reauth: Arc<reauth_alerts::ReauthAlerts>,
+    reauth: Arc<reauth_alerts::ReauthAlerts>,
 }
 
 impl MountManager {

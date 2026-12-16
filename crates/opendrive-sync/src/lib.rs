@@ -20,6 +20,7 @@ mod local_files;
 mod path_time;
 mod poller;
 mod queue;
+mod replica_ancestry;
 mod replica_clear;
 mod replica_destination;
 mod replica_download_file;

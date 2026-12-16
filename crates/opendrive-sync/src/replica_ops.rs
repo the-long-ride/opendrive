@@ -1,7 +1,7 @@
 //! Explorer listing and replica download (`sync_down_node`) operations.
 
 use crate::engine::{sync_err, SyncEngine, SHARED_WITH_ME_DRIVE_ID};
-use crate::replica_destination::ReplicaDestination;
+use crate::replica_destination::{unverified_mount_path, ReplicaDestination};
 use crate::{NodeId, ReplicaMountGuard, Result, SyncError};
 use opendrive_store::{Node, NodeState};
 use std::path::{Path, PathBuf};
@@ -101,19 +101,22 @@ impl SyncEngine {
         mount: Option<&dyn ReplicaMountGuard>,
     ) -> Result<(SyncSummary, Option<PathBuf>)> {
         let node = self.sync_down_source(account_id, node_id)?;
-        let rel = self.node_rel_path(root_node, node_id);
-        if mount.is_some() && (local_root.is_none() || rel.is_none()) {
-            return Err(SyncError::Io(
-                "Item has no verified path in the mounted root.".into(),
-            ));
-        }
+        let rel = if mount.is_some() {
+            if local_root.is_none() {
+                return Err(unverified_mount_path());
+            }
+            self.verified_mounted_replica_path(account_id, root_node, node_id)?
+        } else {
+            self.node_rel_path(root_node, node_id)
+        };
         let root = local_root.filter(|_| rel.is_some());
         let destination = ReplicaDestination {
             root,
             cache: cache_dir,
             mount,
+            shared_mount_root: local_root.filter(|_| mount.is_some() && rel.is_none()),
         };
-        destination.verify_mount()?;
+        let _ = destination.verify_selection(self, account_id, root_node, node_id)?;
         if node.is_folder() {
             let mut summary = SyncSummary::default();
             self.sync_down_folder_rec(account_id, root_node, node_id, destination, &mut summary)
@@ -144,7 +147,8 @@ impl SyncEngine {
         let mut completed_dirs = Vec::new();
         while let Some(dir_id) = stack.pop() {
             let folder = self.sync_down_source(account_id, dir_id)?;
-            destination.prepare_directory(self, root_node, dir_id)?;
+            let _ = destination.verify_selection(self, account_id, root_node, dir_id)?;
+            destination.prepare_directory(self, account_id, root_node, dir_id)?;
             // Explicit folder sync-down must not treat a partial cached listing
             // as the full tree. Local-only folders have no remote listing.
             if !folder.drive_id.is_empty() {
@@ -165,7 +169,9 @@ impl SyncEngine {
                 }
             }
         }
-        destination.verify_mount()?;
+        for &dir in &completed_dirs {
+            let _ = destination.verify_selection(self, account_id, root_node, dir)?;
+        }
         let store = self.store.lock();
         for dir in completed_dirs {
             store

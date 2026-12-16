@@ -234,7 +234,7 @@ async fn upload_incomplete_worker_chunk_errors_copy_and_staging_io() {
         .resolve_remote_path(root3, "ExistingDir/ChildDir")
         .unwrap();
 
-    // zero.txt size=0, short.txt size>content EOF break, and blocker file for create_dir_all err.
+    // Accept zero bytes, reject a short transfer, and refuse a non-directory root.
     eng.sync_down_node(acct3, root3, z_nid, None, &ok_cache)
         .await
         .unwrap();
@@ -244,9 +244,11 @@ async fn upload_incomplete_worker_chunk_errors_copy_and_staging_io() {
         sn.size = 100;
         st.upsert_node(&sn).unwrap();
     }
-    eng.sync_down_node(acct3, root3, s_nid, None, &ok_cache)
+    let short = eng
+        .sync_down_node(acct3, root3, s_nid, None, &ok_cache)
         .await
-        .unwrap();
+        .unwrap_err();
+    assert!(short.to_string().contains("incomplete download"), "{short}");
     let file_blocker = tmp.join("root_is_file");
     std::fs::write(&file_blocker, b"x").unwrap();
     assert!(eng

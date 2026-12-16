@@ -1,9 +1,13 @@
 //! Filesystem boundary for explicit sync-down. A mounted root must remain live.
 
+use crate::path_time::sanitize_name;
 use crate::{NodeId, Result, SyncEngine, SyncError};
+use opendrive_store::Node;
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
+use uuid::Uuid;
 
 pub trait ReplicaMountGuard: Sync {
     fn is_active(&self) -> bool;
@@ -17,6 +21,7 @@ pub(crate) struct ReplicaDestination<'a> {
     pub(crate) root: Option<&'a Path>,
     pub(crate) cache: &'a Path,
     pub(crate) mount: Option<&'a dyn ReplicaMountGuard>,
+    pub(crate) shared_mount_root: Option<&'a Path>,
 }
 
 impl ReplicaDestination<'_> {
@@ -31,9 +36,33 @@ impl ReplicaDestination<'_> {
         Ok(())
     }
 
+    pub(crate) fn verify_selection(
+        self,
+        engine: &SyncEngine,
+        account: Uuid,
+        root_node: NodeId,
+        node: NodeId,
+    ) -> Result<Option<PathBuf>> {
+        self.verify_mount()?;
+        if self.mount.is_none() {
+            return Ok(self
+                .root
+                .and_then(|_| engine.node_rel_path(root_node, node)));
+        }
+        let rel = engine.verified_mounted_replica_path(account, root_node, node)?;
+        if self.shared_mount_root.is_some() != rel.is_none() {
+            return Err(unverified_mount_path());
+        }
+        if let Some(root) = self.shared_mount_root {
+            verify_cache_outside_mount(&self.cache.join("files"), root)?;
+        }
+        Ok(rel)
+    }
+
     pub(crate) fn prepare_directory(
         self,
         engine: &SyncEngine,
+        account: Uuid,
         root_node: NodeId,
         directory: NodeId,
     ) -> Result<()> {
@@ -47,7 +76,7 @@ impl ReplicaDestination<'_> {
         self.check_directory(root, root_node, true)?;
         let mut current = directory as i64;
         let mut ancestry = Vec::new();
-        let mut visited = std::collections::HashSet::new();
+        let mut visited = HashSet::new();
         while current != root_node as i64 {
             if !visited.insert(current) || current <= 0 {
                 return Err(SyncError::NotFound);
@@ -55,8 +84,8 @@ impl ReplicaDestination<'_> {
             let node = engine
                 .get_node(current as NodeId)?
                 .ok_or(SyncError::NotFound)?;
-            let rel = engine
-                .node_rel_path(root_node, node.id as NodeId)
+            let rel = self
+                .verify_selection(engine, account, root_node, node.id as NodeId)?
                 .ok_or(SyncError::NotFound)?;
             ancestry.push((rel, node.id as NodeId));
             current = node.parent_id.ok_or(SyncError::NotFound)?;
@@ -91,6 +120,100 @@ impl ReplicaDestination<'_> {
     }
 }
 
+pub(crate) fn private_replica_cache_file(cache: &Path, node: &Node) -> PathBuf {
+    cache
+        .join("files")
+        .join(format!("{}-{}", node.id, sanitize_name(&node.display_name)))
+}
+
+pub(crate) fn unverified_mount_path() -> SyncError {
+    SyncError::Io("Item has no verified path in the mounted root.".into())
+}
+
+pub(crate) fn verify_cache_outside_mount(destination: &Path, mount_root: &Path) -> Result<()> {
+    let root = fs::canonicalize(mount_root).map_err(|e| local_error("inspect Drive mount", e))?;
+    let cache_root = destination.parent().ok_or_else(unverified_mount_path)?;
+    if let Some(info) = cache_directory_metadata(cache_root)? {
+        verify_regular_cache_directory(cache_root, &info)?;
+    }
+    // A first download may not have created the app's private files cache.
+    // Resolve its nearest existing directory without following a cache link.
+    for parent in destination.ancestors() {
+        let Some(info) = cache_directory_metadata(parent)? else {
+            continue;
+        };
+        verify_regular_cache_directory(parent, &info)?;
+        let tail = destination
+            .strip_prefix(parent)
+            .map_err(|_| unverified_mount_path())?;
+        if !tail
+            .components()
+            .all(|part| matches!(part, Component::Normal(_)))
+        {
+            return Err(SyncError::Io(
+                "Private download cache is not a regular directory.".into(),
+            ));
+        }
+        let prepared = fs::canonicalize(parent)
+            .map_err(|e| local_error("inspect private download cache", e))?
+            .join(tail);
+        if prepared.starts_with(&root) {
+            return Err(SyncError::Io(
+                "Private download cache cannot be inside the mounted Drive.".into(),
+            ));
+        }
+        return Ok(());
+    }
+    Err(SyncError::Io(
+        "Private download cache path is unavailable.".into(),
+    ))
+}
+
+fn cache_directory_metadata(path: &Path) -> Result<Option<fs::Metadata>> {
+    match fs::symlink_metadata(path) {
+        Ok(info) => Ok(Some(info)),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(local_error("inspect private download cache", e)),
+    }
+}
+
+fn verify_regular_cache_directory(path: &Path, meta: &fs::Metadata) -> Result<()> {
+    if !meta.is_dir() || meta.file_type().is_symlink() || crate::is_reparse_point(path) {
+        return Err(SyncError::Io(
+            "Private download cache is not a regular directory.".into(),
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn local_error(step: &str, err: std::io::Error) -> SyncError {
     SyncError::Io(format!("{step}: {err}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shared_cache_cannot_target_a_directory_inside_the_mount() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("mount");
+        fs::create_dir(&root).unwrap();
+        let nested = root.join("private-cache");
+        assert!(verify_cache_outside_mount(&nested.join("files"), &root).is_err());
+        assert!(!nested.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn shared_cache_cannot_follow_a_link_even_if_the_files_directory_exists() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("mount");
+        let outside = dir.path().join("outside");
+        let alias = dir.path().join("cache");
+        fs::create_dir(&root).unwrap();
+        fs::create_dir_all(outside.join("files")).unwrap();
+        std::os::unix::fs::symlink(outside, &alias).unwrap();
+        assert!(verify_cache_outside_mount(&alias.join("files"), &root).is_err());
+    }
 }

@@ -93,11 +93,16 @@ async fn explorer_ui_session_sync_rules_and_quota_work() {
     );
     let (br, _rx) =
         Bridge::new_with_engine(Settings::default(), Arc::clone(&eng), Some(cfg.clone()));
+    std::fs::create_dir_all(mnt.join("Alpha")).unwrap();
+    std::fs::create_dir_all(mnt.join("Beta")).unwrap();
     let bridge = br
         .with_data_dir(data)
         .with_mount_manager(Arc::new(MountManager::new_null().with_mount_root(mnt)));
     let a_id = add_acct(&bridge, &eng, "Alpha", addr_a, 2 * GIB, 10 * GIB);
     let b_id = add_acct(&bridge, &eng, "Beta", addr_b, 512, 0);
+    tokio::task::block_in_place(|| support::sync_test_mounts(&bridge));
+    assert!(bridge.mounts().is_account_mounted(a_id));
+    assert!(bridge.mounts().is_account_mounted(b_id));
 
     let launched: LaunchLog = Arc::new(Mutex::new(Vec::new()));
     let (lref, pup) = (Arc::clone(&launched), up_file.clone());
