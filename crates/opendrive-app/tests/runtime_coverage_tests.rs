@@ -250,7 +250,8 @@ fn mount_manager_sync_ops_and_virtual_drive_error_paths() {
         .with_mount_manager(Arc::clone(&mm_err))
         .explorer_list(aid, None, true)
         .is_err());
-    mm_err.sync_now(&ctrl, &engine2, &fail_sec).unwrap_err();
+    let locked = mm_err.sync_now(&ctrl, &engine2, &fail_sec).unwrap_err();
+    assert!(locked.contains("locked"), "{locked}");
     let status = ctrl
         .lock()
         .unwrap()
@@ -259,7 +260,7 @@ fn mount_manager_sync_ops_and_virtual_drive_error_paths() {
         .unwrap()
         .status
         .clone();
-    assert_eq!(status, AccountStatus::NeedsReauth);
+    assert_eq!(status, AccountStatus::Connected);
 
     // This PC namespace sync, LiveMountBackend guards, and error propagation.
     let s_on = Settings {

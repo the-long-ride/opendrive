@@ -8,12 +8,12 @@ summary: "Google OAuth 2.0 PKCE loopback auth, Service Account JSON RS256 JWT be
 tags: ["auth", "oauth2", "pkce", "loopback", "keyring", "secret-store", "service-account", "google-drive"]
 source_paths: ["crates/opendrive-app/src/runtime/auth_runner/activity.rs","crates/opendrive-app/src/runtime/auth_runner/browser.rs","crates/opendrive-app/src/runtime/mount_manager/reauth_alerts.rs","crates/opendrive-app/src/runtime/mount_manager/token_refresh.rs","crates/opendrive-app/tests/expired_session_tests.rs","crates/opendrive-app/tests/explorer_inspector_tests.rs","crates/opendrive-app/tests/support/activity_token.rs","crates/opendrive-auth/src/keyring.rs","crates/opendrive-auth/src/lib.rs","crates/opendrive-auth/src/loopback.rs","crates/opendrive-auth/src/oauth_client.rs","crates/opendrive-auth/src/pkce.rs","crates/opendrive-auth/src/secret_store.rs","crates/opendrive-auth/src/service_account.rs","crates/opendrive-auth/src/vault.rs","crates/opendrive-auth/src/windows_keyring.rs","crates/opendrive-auth/tests/auth_coverage_tests.rs","crates/opendrive-auth/tests/auth_tests.rs","crates/opendrive-auth/tests/vault_tests.rs"]
 related_specs: ["architecture.workspace-overview", "feature.drive-v3-client", "interface.cli-http-bridge", "feature.control-center-ui"]
-last_doc_update_at: "2026-12-16T10:08:40.551Z"
-last_verified_at: "2026-12-16T10:20:18.594Z"
-last_verified_code_commit: "2dc1bcae01b7c15dd473002a9306088ffd1dd15a"
-last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
-last_source_change_at: "2026-11-30T13:05:30+07:00"
-source_fingerprint: "sha256:caccad47a48666666cb38b2b4ba63435feed8f3d57ca4ec14021cfefb54e44e6"
+last_doc_update_at: "2026-12-16T18:56:06.503Z"
+last_verified_at: "2026-12-16T18:56:06.503Z"
+last_verified_code_commit: "66c06c5c03b590147eee4aa09c19761e9cf8bb8a"
+last_source_change_commit: "bae9194df8d64a2e22ae792d6f352c1eff66a30b"
+last_source_change_at: "2026-12-16T17:26:33+07:00"
+source_fingerprint: "sha256:b03aa35dda63848756f85ef3fea5b981c41d3d84307c89d4d79e88bae6e9c9ff"
 ---
 
 # OAuth 2.0 PKCE loopback authentication, Service Account JWT, and SecretStore
@@ -95,7 +95,7 @@ Verified in `opendrive-auth` (`cargo test -p opendrive-auth --locked`):
 - `crates/opendrive-auth/tests/{auth_tests,auth_coverage_tests,vault_tests}.rs` and unit tests in `crates/opendrive-auth/src/{lib,loopback,pkce,service_account}.rs` pass.
 - The Windows Credential Manager cleanup tests use isolated fixtures to verify eligible target names and retry after a deletion error. The default test gate leaves the user's live credentials alone.
 - The Activity upgrade fixtures verify that invalid scopes, account mismatches, and settings-save errors preserve the original grant. Live Google OAuth/token endpoints remain outside the fixture coverage.
-- `crates/opendrive-app/tests/expired_session_tests.rs` exercises isolated HTTP token and Drive fixtures plus an idle egui desktop frame. It checks that an invalid grant wakes the prompt without opening a browser or losing credentials, and that permission denial and temporary failures do not ask the user to sign in.
+- `crates/opendrive-app/tests/expired_session_tests.rs` exercises isolated HTTP token and Drive fixtures plus an idle egui desktop frame. It checks that an invalid grant wakes the prompt without opening a browser or losing credentials, and that startup mount refresh distinguishes a revoked token (HTTP 400 and `invalid_grant`) from permission denial or transient failures (HTTP 403 or 503 with the same body).
 - Note on `AuthError::StateMismatch`: `AuthError` defines a `StateMismatch` variant, while `wait_for_redirect` currently returns `LoopbackError::BadRequest` on state mismatch (propagated as `AuthError::Loopback(LoopbackError::BadRequest)`).
 
 ## Related documentation

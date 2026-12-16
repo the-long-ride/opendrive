@@ -8,7 +8,7 @@ use opendrive_app::runtime::bridge::Bridge;
 use opendrive_app::runtime::mount_manager::MountManager;
 use opendrive_core::{Account, AccountStatus, CredentialSet, Settings};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU16, Ordering};
+use std::sync::atomic::{AtomicU16, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
@@ -132,9 +132,31 @@ async fn expired_credentials_wake_idle_ui_and_prompt_without_opening_browser() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn transient_refresh_failure_does_not_mark_the_account_expired_or_prompt() {
-    // Even an error payload that looks terminal must not turn a 503 into a
-    // credential revocation or dismount the account.
-    let (token, token_task) = endpoint(|| (503, r#"{"error":"invalid_grant"}"#)).await;
+    assert_mount_refresh_outcome(503, AccountStatus::Connected).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn token_endpoint_access_denial_does_not_mark_the_account_expired_or_prompt() {
+    assert_mount_refresh_outcome(403, AccountStatus::Connected).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mounting_with_a_revoked_refresh_token_marks_the_account_expired_and_prompts() {
+    assert_mount_refresh_outcome(400, AccountStatus::NeedsReauth).await;
+}
+
+async fn assert_mount_refresh_outcome(status: u16, expected: AccountStatus) {
+    // The identical response body must only become a relogin when the actual
+    // token response is eligible to report revocation, not for 403 or 5xx.
+    let requests = Arc::new(AtomicUsize::new(0));
+    let (token, token_task) = endpoint({
+        let requests = Arc::clone(&requests);
+        move || {
+            requests.fetch_add(1, Ordering::Relaxed);
+            (status, r#"{"error":"invalid_grant"}"#)
+        }
+    })
+    .await;
     let root = tempfile::tempdir().unwrap();
     let (bridge, _) = Bridge::new(Settings {
         virtual_drive_enabled: false,
@@ -149,20 +171,36 @@ async fn transient_refresh_failure_does_not_mark_the_account_expired_or_prompt()
                 .with_token_url(token),
         ));
     let mut app = ControlCenterApp::new(bridge.clone());
-    seed(&bridge);
+    let account = seed(&bridge);
     app.state = bridge.state_snapshot();
     let bg = bridge.clone();
     let attempted_mount = tokio::task::spawn_blocking(move || {
         bg.mounts()
             .sync_now(&bg.controller_handle(), bg.engine(), bg.secrets())
     });
-    assert!(attempted_mount.await.unwrap().is_err());
-    run_frame(&egui::Context::default(), &mut app, Vec::new());
-    assert!(!app.drawer_open);
+    let reason = attempted_mount.await.unwrap().unwrap_err();
+    assert_eq!(requests.load(Ordering::Relaxed), 1, "{reason}");
+    let expired = expected == AccountStatus::NeedsReauth;
+    let expected_reason = if expired {
+        "Google Drive sign-in expired"
+    } else {
+        "Could not refresh Google Drive access"
+    };
+    assert!(reason.contains(expected_reason), "{reason}");
+    assert!(!bridge.mounts().is_account_mounted(account));
+    assert_eq!(bridge.state_snapshot().accounts[0].status, expected);
     assert_eq!(
-        bridge.state_snapshot().accounts[0].status,
-        AccountStatus::Connected
+        bridge
+            .secrets()
+            .load_refresh_token(account)
+            .unwrap()
+            .as_deref(),
+        Some("test-refresh")
     );
+    run_frame(&egui::Context::default(), &mut app, Vec::new());
+    assert_eq!(app.drawer_open, expired);
+    assert_eq!(app.reauth_account_id, expired.then_some(account));
+    assert!(app.auth_session.is_none());
     token_task.abort();
 }
 
