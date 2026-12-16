@@ -1,5 +1,4 @@
-//! Sync-down boundaries: a stale mount, changed path or competing writer must not
-//! turn a failed download into a pinned replica. Fixtures never contact Drive.
+//! Local and simulated Drive sync-down failures must not pin incomplete replicas.
 use crate::{NodeId, ReplicaMountGuard, SyncEngine};
 use opendrive_drive::DriveClient;
 use opendrive_fake_drive::{FakeDrive, FakeDriveServer, FakeFile};
@@ -10,6 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use uuid::Uuid;
 
+mod failures;
 mod placeholder;
 
 struct Fixture {
@@ -19,6 +19,7 @@ struct Fixture {
     root: NodeId,
     file: NodeId,
     server: tokio::task::JoinHandle<()>,
+    drive: Arc<FakeDrive>,
 }
 
 impl Fixture {
@@ -33,7 +34,7 @@ impl Fixture {
             content: bytes.to_vec(),
             ..Default::default()
         });
-        let (addr, server) = FakeDriveServer::start(drive).await;
+        let (addr, server) = FakeDriveServer::start(Arc::clone(&drive)).await;
         let account = Uuid::new_v4();
         let engine = SyncEngine::new(Store::open_in_memory().unwrap());
         engine.set_drive_client(
@@ -56,6 +57,7 @@ impl Fixture {
             root,
             file,
             server,
+            drive,
         }
     }
 
@@ -68,9 +70,16 @@ impl Fixture {
     fn assert_uncommitted(&self) {
         let n = self.engine.get_node(self.file).unwrap().unwrap();
         assert!(!n.pinned);
-        let cached = self.engine.store().lock().get_cache_path(n.id).unwrap();
-        assert!(cached.is_none());
+        assert!(self.cache_path().is_none());
         assert!(!staging_exists(&self.mount()));
+    }
+
+    fn cache_path(&self) -> Option<String> {
+        self.engine
+            .store()
+            .lock()
+            .get_cache_path(self.file as i64)
+            .unwrap()
     }
 
     async fn download(&self, lease: &dyn ReplicaMountGuard) -> crate::Result<Option<PathBuf>> {
@@ -273,28 +282,14 @@ async fn empty_file_can_be_cached_and_reopened_without_mounted_registration() {
     f.engine.store().lock().upsert_node(&file).unwrap();
     let guard = Lease(|| true, AtomicUsize::new(0));
     let path = f.download(&guard).await.unwrap().unwrap();
-    let expected = f
-        .engine
-        .verified_shared_cache_file(f.account, f.file, &f.cache(), &f.mount())
-        .unwrap();
-    assert_eq!(path, expected);
+    assert_eq!(
+        f.engine
+            .verified_shared_cache_file(f.account, f.file, &f.cache(), &f.mount())
+            .unwrap(),
+        path
+    );
     assert_eq!(fs::metadata(&path).unwrap().len(), 0);
     assert_eq!(f.download(&guard).await.unwrap(), Some(path));
     assert_eq!(guard.1.load(Ordering::Relaxed), 0);
     assert_eq!(fs::read_dir(f.mount()).unwrap().count(), 0);
-}
-
-#[tokio::test]
-async fn staging_write_failure_returns_io_without_recording_a_replica() {
-    let f = Fixture::new(b"data").await;
-    let existing = f.tmp.path().join("existing");
-    fs::write(&existing, b"keep").unwrap();
-    let mut file = fs::File::open(&existing).unwrap();
-    let result = f
-        .engine
-        .write_node_chunks_to_tmp(f.file, 4, &mut file)
-        .await;
-    assert!(matches!(result, Err(crate::SyncError::Io(_))));
-    assert_eq!(fs::read(existing).unwrap(), b"keep");
-    f.assert_uncommitted();
 }

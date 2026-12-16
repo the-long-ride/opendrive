@@ -12,6 +12,10 @@ use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+#[cfg(windows)]
+#[path = "replica_download_file/windows_path.rs"]
+mod windows_path;
+
 impl SyncEngine {
     pub(crate) async fn sync_down_file(
         &self,
@@ -89,7 +93,14 @@ impl SyncEngine {
                 ));
             }
         } else {
-            let parent = local_path.parent().ok_or(SyncError::NotFound)?;
+            #[cfg(windows)]
+            let extended_path = windows_path::extended_replica_path(&local_path)
+                .map_err(|e| local_error("prepare extended replica path", e))?;
+            #[cfg(windows)]
+            let commit_path = extended_path.as_path();
+            #[cfg(not(windows))]
+            let commit_path = local_path.as_path();
+            let parent = commit_path.parent().ok_or(SyncError::NotFound)?;
             let mut staged = tempfile::Builder::new()
                 .prefix(".opendrive-")
                 .suffix(".tmp")
@@ -116,7 +127,7 @@ impl SyncEngine {
                     node.parent_id.ok_or(SyncError::NotFound)? as NodeId,
                 )?;
             }
-            let created = staged.persist_noclobber(&local_path).map_err(|e| {
+            let created = staged.persist_noclobber(commit_path).map_err(|e| {
                 local_error("commit download without replacing local files", e.error)
             })?;
             if let Some(mount) = destination.mount.filter(|_| destination.root.is_some()) {

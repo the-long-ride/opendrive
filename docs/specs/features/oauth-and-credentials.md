@@ -8,12 +8,12 @@ summary: "Google OAuth 2.0 PKCE loopback auth, Service Account JSON RS256 JWT be
 tags: ["auth", "oauth2", "pkce", "loopback", "keyring", "secret-store", "service-account", "google-drive"]
 source_paths: ["crates/opendrive-app/src/runtime/auth_runner/activity.rs","crates/opendrive-app/src/runtime/auth_runner/browser.rs","crates/opendrive-app/src/runtime/mount_manager/reauth_alerts.rs","crates/opendrive-app/src/runtime/mount_manager/token_refresh.rs","crates/opendrive-app/tests/expired_session_tests.rs","crates/opendrive-app/tests/explorer_inspector_tests.rs","crates/opendrive-app/tests/support/activity_token.rs","crates/opendrive-auth/src/keyring.rs","crates/opendrive-auth/src/lib.rs","crates/opendrive-auth/src/loopback.rs","crates/opendrive-auth/src/oauth_client.rs","crates/opendrive-auth/src/pkce.rs","crates/opendrive-auth/src/secret_store.rs","crates/opendrive-auth/src/service_account.rs","crates/opendrive-auth/src/vault.rs","crates/opendrive-auth/src/windows_keyring.rs","crates/opendrive-auth/tests/auth_coverage_tests.rs","crates/opendrive-auth/tests/auth_tests.rs","crates/opendrive-auth/tests/vault_tests.rs"]
 related_specs: ["architecture.workspace-overview", "feature.drive-v3-client", "interface.cli-http-bridge", "feature.control-center-ui"]
-last_doc_update_at: "2026-12-16T18:56:06.503Z"
-last_verified_at: "2026-12-16T18:56:06.503Z"
-last_verified_code_commit: "66c06c5c03b590147eee4aa09c19761e9cf8bb8a"
+last_doc_update_at: "2026-12-16T20:04:34.442Z"
+last_verified_at: "2026-12-16T20:04:34.442Z"
+last_verified_code_commit: "45b07bf93b8b85d9a24d133ccf461ce395b8c2d2"
 last_source_change_commit: "bae9194df8d64a2e22ae792d6f352c1eff66a30b"
 last_source_change_at: "2026-12-16T17:26:33+07:00"
-source_fingerprint: "sha256:b03aa35dda63848756f85ef3fea5b981c41d3d84307c89d4d79e88bae6e9c9ff"
+source_fingerprint: "sha256:eda1f4b7ee234c5f3b99d2f131f53533046193b7eb3c359d7e89f67dff57299d"
 ---
 
 # OAuth 2.0 PKCE loopback authentication, Service Account JWT, and SecretStore

@@ -3,7 +3,7 @@ use crate::NodeId;
 use std::collections::HashSet;
 
 // Win32 also reserves the COM and LPT stems with superscript 1, 2, or 3.
-fn is_windows_reserved_stem(upper: &str) -> bool {
+pub(crate) fn is_windows_reserved_stem(upper: &str) -> bool {
     matches!(upper, "CON" | "PRN" | "AUX" | "NUL")
         || ((upper.starts_with("COM") || upper.starts_with("LPT"))
             && matches!(
