@@ -18,6 +18,8 @@ async fn double_click_opens_folder_and_file_without_layout_shift() {
     let tmp = std::env::temp_dir().join(format!("od-exp-dbl-{}", Uuid::new_v4()));
     let (cfg, data, mnt) = (tmp.join("cfg"), tmp.join("data"), tmp.join("mnt"));
     std::fs::create_dir_all(&cfg).unwrap();
+    let account_mount = mnt.join("Alpha");
+    std::fs::create_dir_all(&account_mount).unwrap();
     let drive = seed_drive(
         &[
             (
@@ -40,6 +42,8 @@ async fn double_click_opens_folder_and_file_without_layout_shift() {
     let mm = opendrive_app::runtime::mount_manager::MountManager::new_null().with_mount_root(mnt);
     let bridge = br.with_data_dir(data).with_mount_manager(Arc::new(mm));
     let a_id = add_acct(&bridge, &eng, "Alpha", addr, 512, 4096);
+    tokio::task::block_in_place(|| support::sync_test_mounts(&bridge));
+    assert!(bridge.mounts().is_account_mounted(a_id));
     let launched = Arc::new(std::sync::Mutex::new(Vec::new()));
     let lc = Arc::clone(&launched);
     let endpoints = AuthEndpoints {
@@ -158,6 +162,14 @@ async fn double_click_opens_folder_and_file_without_layout_shift() {
     assert!(app.explorer.sessions[&a_id].selected_ids.is_empty());
     assert_eq!(text_pos(&cleared, "proj.txt"), before_clear);
 
+    let downloaded = account_mount.join("Projects").join("proj.txt");
+    assert!(launched
+        .lock()
+        .unwrap()
+        .iter()
+        .all(|(_, path)| { std::path::Path::new(path) == downloaded }));
+    assert_eq!(std::fs::read(&downloaded).unwrap(), b"p1");
+    drop(app);
     drive_h.abort();
     let _ = std::fs::remove_dir_all(&tmp);
 }

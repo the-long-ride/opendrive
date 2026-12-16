@@ -57,8 +57,17 @@ fn explorer_shortcuts_grid_modals_and_file_ops_coverage() {
     std::fs::write(up_dir.join("in.txt"), b"inside").unwrap();
 
     let (bridge, _rx) = Bridge::new(Settings::default());
+    let mount = tmp.join("mounted");
+    std::fs::create_dir_all(mount.join("Alpha")).unwrap();
+    let bridge = bridge
+        .with_data_dir(tmp.join("data"))
+        .with_mount_manager(Arc::new(
+            opendrive_app::runtime::mount_manager::MountManager::new_null().with_mount_root(mount),
+        ));
     let eng = bridge.engine();
     let aid = add_acct(&bridge, eng, "Alpha", addr, 512, 4096);
+    support::sync_test_mounts(&bridge);
+    assert!(bridge.mounts().is_account_mounted(aid));
     let launched = Arc::new(Mutex::new(Vec::<String>::new()));
     let lref = Arc::clone(&launched);
     let ep = AuthEndpoints {
