@@ -70,11 +70,19 @@ async fn explorer_extra_toolbar_drop_narrow_and_media_states() {
             .unwrap(),
     );
     let (br, _rx) = Bridge::new_with_engine(Settings::default(), Arc::clone(&eng), Some(cfg));
+    std::fs::create_dir_all(mnt.join("Alpha")).unwrap();
     let bridge = br
         .with_data_dir(data)
         .with_mount_manager(Arc::new(MountManager::new_null().with_mount_root(mnt)));
     let a_id = add_acct(&bridge, &eng, "Alpha", addr_a, 1024, 4096);
-
+    tokio::task::block_in_place(|| {
+        bridge.mounts().sync_now(
+            &bridge.controller_handle(),
+            bridge.engine(),
+            bridge.secrets(),
+        )
+    })
+    .unwrap();
     let (up_c, exe_c) = (up_dir.clone(), exe_path.clone());
     let endpoints = AuthEndpoints {
         upload_folder_picker: Arc::new(move || Some(up_c.clone())),
@@ -265,7 +273,8 @@ async fn explorer_extra_toolbar_drop_narrow_and_media_states() {
     assert!(
         !vid_local.is_stream_url
             && vid_local.app_command.is_some()
-            && std::path::Path::new(&vid_local.target).exists()
+            && std::path::Path::new(&vid_local.target) == tmp.join("mnt/Alpha/demo.mp4")
+            && std::path::Path::new(&vid_local.target).is_file()
     );
     std::fs::write(&vid_local.target, b"edited-mp4").unwrap();
     app.apply_action(UiAction::ExplorerSyncUpItems(vec![video_id]));

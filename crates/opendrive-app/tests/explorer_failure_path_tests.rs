@@ -7,6 +7,7 @@ use opendrive_app::runtime::bridge::Bridge;
 use opendrive_app::runtime::cli::dispatch_bridge;
 use opendrive_app::runtime::explorer_collaboration::InviteRecipients;
 use opendrive_app::runtime::explorer_trash::TrashMutation;
+use opendrive_app::runtime::mount_manager::MountManager;
 use opendrive_core::Settings;
 use opendrive_drive::ShareRole;
 use opendrive_fake_drive::{FakeDrive, FakeDriveServer};
@@ -211,6 +212,38 @@ fn failed_download_cannot_leave_a_partial_replica() {
     assert_eq!(std::fs::read_dir(&cache).unwrap().count(), 1);
     assert!(f
         .bridge
+        .engine()
+        .store()
+        .lock()
+        .get_cache_path(f.file as i64)
+        .unwrap()
+        .is_none());
+}
+
+#[test]
+fn disappearing_mount_is_not_recreated_or_replaced_with_a_cache_download() {
+    let f = Fixture::new();
+    let root = f.dir.path().join("mounted");
+    let account_root = root.join("Work");
+    std::fs::create_dir_all(&account_root).unwrap();
+    let b = f
+        .bridge
+        .clone()
+        .with_mount_manager(Arc::new(MountManager::new_null().with_mount_root(root)));
+    b.mounts()
+        .sync_now(&b.controller_handle(), b.engine(), b.secrets())
+        .unwrap();
+    let (_, downloaded) = b.explorer_sync_down(f.account, f.folder).unwrap();
+    assert_eq!(downloaded, Some(account_root.join("Docs")));
+    std::fs::rename(&account_root, f.dir.path().join("detached")).unwrap();
+
+    let error = b.explorer_sync_down(f.account, f.file).unwrap_err();
+    assert!(
+        error.contains("Drive mount is no longer available"),
+        "{error}"
+    );
+    assert!(!account_root.exists());
+    assert!(b
         .engine()
         .store()
         .lock()

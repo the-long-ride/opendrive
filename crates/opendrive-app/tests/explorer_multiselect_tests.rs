@@ -39,10 +39,13 @@ async fn explorer_multi_selection_shortcuts_and_batch_ops_work() {
     let (addr, h) = FakeDriveServer::start(Arc::clone(&drive)).await;
     let eng = Arc::new(SyncEngine::new(Store::open_in_memory().unwrap()));
     let (br, _rx) = Bridge::new_with_engine(Settings::default(), Arc::clone(&eng), Some(cfg));
+    std::fs::create_dir_all(mnt.join("Alpha")).unwrap();
     let bridge = br
         .with_data_dir(data)
         .with_mount_manager(Arc::new(MountManager::new_null().with_mount_root(mnt)));
     let a_id = add_acct(&bridge, &eng, "Alpha", addr, 1024, 4096);
+    tokio::task::block_in_place(|| support::sync_test_mounts(&bridge));
+    assert!(bridge.mounts().is_account_mounted(a_id));
 
     let mut app = ControlCenterApp::new(bridge.clone());
     let ctx = egui::Context::default();

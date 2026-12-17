@@ -157,7 +157,7 @@ impl Bridge {
             id,
             &self.ctrl,
             &self.secrets,
-            self.mounts.token_url_override(),
+            &self.mounts,
         );
         self.engine.set_drive_client(id, drive);
         ctrl.handle(AppCommand::UpdateSettings(settings));

@@ -1,7 +1,9 @@
 //! Background multi-account OS mount orchestration, token refresh, and virtual drive lifecycle.
 
 mod backend;
+mod download_guard;
 pub mod live;
+pub(crate) mod reauth_alerts;
 mod sync_ops;
 pub(crate) mod token_refresh;
 mod virtual_drive;
@@ -24,6 +26,7 @@ use std::time::Duration;
 use uuid::Uuid;
 
 pub(super) struct MountedAccount {
+    pub(super) generation: Uuid,
     pub(super) folder: String,
     pub(super) poller: tokio::task::JoinHandle<()>,
     pub(super) path: PathBuf,
@@ -56,6 +59,7 @@ pub struct MountManager {
     sync_mutex: Mutex<()>,
     pub(super) pending_notice: Mutex<Option<(bool, String)>>,
     pub(super) needs_refresh: AtomicBool,
+    reauth: Arc<reauth_alerts::ReauthAlerts>,
 }
 
 impl MountManager {
@@ -80,6 +84,7 @@ impl MountManager {
             sync_mutex: Mutex::new(()),
             pending_notice: Mutex::new(None),
             needs_refresh: AtomicBool::new(false),
+            reauth: Arc::default(),
         }
     }
 

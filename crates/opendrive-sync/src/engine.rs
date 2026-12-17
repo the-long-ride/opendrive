@@ -156,7 +156,7 @@ pub(crate) fn sync_err<E: ToString>(e: E) -> SyncError {
 pub(crate) fn to_attr(n: &Node) -> NodeAttr {
     NodeAttr {
         id: n.id as NodeId,
-        name: n.display_name.clone(),
+        name: n.effective_name().to_owned(),
         kind: match n.kind.as_str() {
             "folder" => Kind::Folder,
             "native_doc" => Kind::NativeDoc,

@@ -1,6 +1,7 @@
 //! Token refresh, single-account mount activation, virtual drive sync, and Bridge helpers.
 
-use super::token_refresh::{attach_account_refresher, fetch_fresh_access_token};
+use super::reauth_alerts::SESSION_EXPIRED;
+use super::token_refresh::AccountTokenRefresher;
 use super::{MountManager, MountedAccount};
 use crate::runtime::auth_runner::{GOOGLE_DRIVE_API_BASE, GOOGLE_DRIVE_UPLOAD_BASE};
 use crate::runtime::bridge::Bridge;
@@ -92,22 +93,13 @@ impl MountManager {
             .settings
             .explorer_activity_accounts
             .contains(&acct.id);
-        let access = fetch_fresh_access_token(
-            acct,
-            creds,
-            secrets,
-            self.token_url_override.as_deref(),
-            activity,
-        )
-        .await?;
+        let refresher = AccountTokenRefresher::new(acct.id, ctrl, secrets, self);
+        let access = refresher
+            .fetch_fresh_access_token(acct, creds, activity)
+            .await?;
         Ok(access.map(|at| {
-            attach_account_refresher(
-                DriveClient::with_base_urls(at, api_base, upload_base),
-                acct.id,
-                ctrl,
-                secrets,
-                self.token_url_override.as_deref(),
-            )
+            DriveClient::with_base_urls(at, api_base, upload_base)
+                .with_token_refresher(Arc::new(refresher))
         }))
     }
 
@@ -128,10 +120,12 @@ impl MountManager {
             .seed_root_account(acct.id, &acct.folder_name)
             .map_err(str_err)?;
         let mut auth_issue: Option<String> = None;
+        let mut missing_saved_credentials = false;
         if engine.drive_client_for(acct.id).is_err() {
             match rt.block_on(self.refresh_drive_client(&acct, creds, ctrl, secrets)) {
                 Ok(Some(drive)) => engine.set_drive_client(acct.id, drive),
                 Ok(None) => {
+                    missing_saved_credentials = true;
                     auth_issue = Some(format!(
                         "Missing saved credentials for {} — remove and reconnect account",
                         acct.nickname
@@ -147,7 +141,7 @@ impl MountManager {
             }
         }
         let Ok(drive) = engine.drive_client_for(acct.id) else {
-            {
+            if missing_saved_credentials {
                 let mut g = ctrl.lock().expect("controller lock");
                 if let Ok(stored) = g.accounts.get_account_mut(acct.id) {
                     stored.status = AccountStatus::NeedsReauth;
@@ -179,6 +173,15 @@ impl MountManager {
             }
         }
         let _ = rt.block_on(engine.hydrate_folder(acct.id, root_node));
+        if ctrl
+            .lock()
+            .expect("controller lock")
+            .accounts
+            .get_account(acct.id)
+            .is_ok_and(|current| current.status == AccountStatus::NeedsReauth)
+        {
+            return Err(SESSION_EXPIRED.into());
+        }
         let conn = self.backend.connect_account(
             &acct,
             &acct_path,
@@ -196,6 +199,7 @@ impl MountManager {
         self.mounted.lock().expect("mounted lock").insert(
             acct.id,
             MountedAccount {
+                generation: Uuid::new_v4(),
                 folder: acct.folder_name,
                 poller,
                 path: acct_path,

@@ -551,5 +551,75 @@
     ".prettierignore",
     ".gitignore",
     ".github/**"
-  ]
+  ],
+  "scoped_syncs": {
+    "opendrive-v0.4.1": {
+      "head": "2dc1bcae01b7c15dd473002a9306088ffd1dd15a",
+      "verified_at": "2026-12-16T10:08:40.551Z",
+      "boundary": "Explicit folder sync-down, confirmed OAuth expiry, and release-version sources",
+      "changed_code_file_count": 27,
+      "updated_specs": [
+        "docs/specs/architecture/os-filesystem-adapters.md",
+        "docs/specs/architecture/quality-gate-and-ci.md",
+        "docs/specs/architecture/workspace-overview.md",
+        "docs/specs/features/control-center-ui.md",
+        "docs/specs/features/oauth-and-credentials.md",
+        "docs/specs/interfaces/cli-and-http-bridge.md",
+        "docs/specs/reference/error-codes.md",
+        "docs/specs/workflows/sync-hydration-and-conflicts.md"
+      ],
+      "source_to_specs": {
+        "Cargo.toml": ["architecture.quality-gate"],
+        "crates/opendrive-app/src/design/i18n/desktop.tsv": ["feature.control-center-ui"],
+        "crates/opendrive-app/src/desktop/auth_reauth.rs": ["feature.control-center-ui"],
+        "crates/opendrive-app/src/desktop/release_actions.rs": ["feature.control-center-ui"],
+        "crates/opendrive-app/src/runtime/auth_runner/activity.rs": ["feature.oauth-credentials"],
+        "crates/opendrive-app/src/runtime/auth_runner/complete.rs": ["interface.cli-http-bridge"],
+        "crates/opendrive-app/src/runtime/explorer_ops.rs": ["interface.cli-http-bridge"],
+        "crates/opendrive-app/src/runtime/mount_manager/backend.rs": ["interface.cli-http-bridge"],
+        "crates/opendrive-app/src/runtime/mount_manager/download_guard.rs": [
+          "interface.cli-http-bridge"
+        ],
+        "crates/opendrive-app/src/runtime/mount_manager/live.rs": ["interface.cli-http-bridge"],
+        "crates/opendrive-app/src/runtime/mount_manager/mod.rs": ["interface.cli-http-bridge"],
+        "crates/opendrive-app/src/runtime/mount_manager/reauth_alerts.rs": [
+          "feature.control-center-ui",
+          "feature.oauth-credentials",
+          "interface.cli-http-bridge",
+          "reference.error-codes"
+        ],
+        "crates/opendrive-app/src/runtime/mount_manager/sync_ops.rs": ["interface.cli-http-bridge"],
+        "crates/opendrive-app/src/runtime/mount_manager/token_refresh.rs": [
+          "feature.oauth-credentials",
+          "interface.cli-http-bridge"
+        ],
+        "crates/opendrive-app/tests/expired_session_tests.rs": [
+          "feature.control-center-ui",
+          "feature.oauth-credentials"
+        ],
+        "crates/opendrive-auth/src/lib.rs": ["feature.oauth-credentials", "reference.error-codes"],
+        "crates/opendrive-core/src/error_codes.rs": [
+          "architecture.workspace-overview",
+          "reference.error-codes"
+        ],
+        "crates/opendrive-fs-windows/src/cfapi_placeholders.rs": ["architecture.os-fs-adapters"],
+        "crates/opendrive-fs-windows/src/cfapi_sys.rs": ["architecture.os-fs-adapters"],
+        "crates/opendrive-sync/src/hydrate.rs": ["workflow.sync-hydration-conflicts"],
+        "crates/opendrive-sync/src/hydrated_entry.rs": ["workflow.sync-hydration-conflicts"],
+        "crates/opendrive-sync/src/lib.rs": ["workflow.sync-hydration-conflicts"],
+        "crates/opendrive-sync/src/path_time.rs": ["workflow.sync-hydration-conflicts"],
+        "crates/opendrive-sync/src/replica_destination.rs": ["workflow.sync-hydration-conflicts"],
+        "crates/opendrive-sync/src/replica_download_file.rs": ["workflow.sync-hydration-conflicts"],
+        "crates/opendrive-sync/src/replica_ops.rs": ["workflow.sync-hydration-conflicts"],
+        "crates/opendrive-sync/src/windows_names.rs": [
+          "architecture.os-fs-adapters",
+          "workflow.sync-hydration-conflicts"
+        ],
+        "crates/opendrive-sync/tests/sync_down_folder_regression_tests.rs": [
+          "workflow.sync-hydration-conflicts"
+        ],
+        "llm.txt": ["reference.error-codes"]
+      }
+    }
+  }
 }

@@ -6,14 +6,14 @@ kind: "feature"
 status: "verified"
 summary: "Google OAuth 2.0 PKCE loopback auth, Service Account JSON RS256 JWT bearer exchange, SecretStore abstraction (OsKeyringStore and MemorySecretStore), and integration tests."
 tags: ["auth", "oauth2", "pkce", "loopback", "keyring", "secret-store", "service-account", "google-drive"]
-source_paths: ["crates/opendrive-app/src/runtime/auth_runner/activity.rs", "crates/opendrive-app/src/runtime/auth_runner/browser.rs", "crates/opendrive-app/src/runtime/mount_manager/token_refresh.rs", "crates/opendrive-app/tests/explorer_inspector_tests.rs", "crates/opendrive-app/tests/support/activity_token.rs", "crates/opendrive-auth/src/keyring.rs", "crates/opendrive-auth/src/lib.rs", "crates/opendrive-auth/src/loopback.rs", "crates/opendrive-auth/src/oauth_client.rs", "crates/opendrive-auth/src/pkce.rs", "crates/opendrive-auth/src/secret_store.rs", "crates/opendrive-auth/src/service_account.rs", "crates/opendrive-auth/src/vault.rs", "crates/opendrive-auth/src/windows_keyring.rs", "crates/opendrive-auth/tests/auth_coverage_tests.rs", "crates/opendrive-auth/tests/auth_tests.rs", "crates/opendrive-auth/tests/vault_tests.rs"]
+source_paths: ["crates/opendrive-app/src/runtime/auth_runner/activity.rs","crates/opendrive-app/src/runtime/auth_runner/browser.rs","crates/opendrive-app/src/runtime/mount_manager/reauth_alerts.rs","crates/opendrive-app/src/runtime/mount_manager/token_refresh.rs","crates/opendrive-app/tests/expired_session_tests.rs","crates/opendrive-app/tests/explorer_inspector_tests.rs","crates/opendrive-app/tests/support/activity_token.rs","crates/opendrive-auth/src/keyring.rs","crates/opendrive-auth/src/lib.rs","crates/opendrive-auth/src/loopback.rs","crates/opendrive-auth/src/oauth_client.rs","crates/opendrive-auth/src/pkce.rs","crates/opendrive-auth/src/secret_store.rs","crates/opendrive-auth/src/service_account.rs","crates/opendrive-auth/src/vault.rs","crates/opendrive-auth/src/windows_keyring.rs","crates/opendrive-auth/tests/auth_coverage_tests.rs","crates/opendrive-auth/tests/auth_tests.rs","crates/opendrive-auth/tests/vault_tests.rs"]
 related_specs: ["architecture.workspace-overview", "feature.drive-v3-client", "interface.cli-http-bridge", "feature.control-center-ui"]
-last_doc_update_at: "2026-11-30T05:55:01.765Z"
-last_verified_at: "2026-11-30T05:55:01.765Z"
-last_verified_code_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
-last_source_change_commit: "2f7f5c4fbe20c94b32e3049b7720e5b3ada70522"
-last_source_change_at: "2026-11-30T13:05:30+07:00"
-source_fingerprint: "sha256:4530043655360fd43622178a8ec60c6b1db957c1012286008bf051e583d50aa8"
+last_doc_update_at: "2026-12-16T20:04:34.442Z"
+last_verified_at: "2026-12-16T20:04:34.442Z"
+last_verified_code_commit: "45b07bf93b8b85d9a24d133ccf461ce395b8c2d2"
+last_source_change_commit: "bae9194df8d64a2e22ae792d6f352c1eff66a30b"
+last_source_change_at: "2026-12-16T17:26:33+07:00"
+source_fingerprint: "sha256:eda1f4b7ee234c5f3b99d2f131f53533046193b7eb3c359d7e89f67dff57299d"
 ---
 
 # OAuth 2.0 PKCE loopback authentication, Service Account JWT, and SecretStore
@@ -42,7 +42,7 @@ Out of scope: persisting public `Account` or `CredentialSet` JSON metadata (`ope
 - `authorize(read_only)` binds loopback, opens the authorization URL in the system browser via `open::that`, waits up to 180 seconds for the redirect, and exchanges the code for `(access_token, refresh_token)`.
 - `exchange_code(code, verifier, redirect_uri)` POSTs form parameters (`grant_type=authorization_code`) to `token_url` and requires both `access_token` and `refresh_token` in the JSON response (`expires_in` is parsed but discarded).
 - `refresh(refresh_token)` POSTs `grant_type=refresh_token` and returns `access_token`.
-- `post_token_form` maps JSON `"error": "invalid_grant"` to `AuthError::InvalidGrant`, and any other JSON `error` (including optional `error_description`) or HTTP/JSON parse error to `AuthError::OAuth(String)`. `is_credential_rejection_error(msg)` classifies `invalid_client` and `unauthorized_client` errors case-insensitively.
+- `post_token_form` treats HTTP 403, 429, and 5xx as nonterminal OAuth request failures before looking at the JSON. An eligible token response with `"error": "invalid_grant"` maps to `AuthError::InvalidGrant`; other OAuth, transport, and JSON errors return `AuthError::OAuth(String)`. `is_credential_rejection_error(msg)` classifies `invalid_client` and `unauthorized_client` errors case-insensitively.
 
 ### Service Account JSON & RS256 JWT (`service_account.rs`)
 - `ServiceAccountKey` deserializes `type`, `client_email`, `private_key`, `token_uri` (defaulting to `DEFAULT_TOKEN_URI` `"https://oauth2.googleapis.com/token"` when absent or empty), and optional `project_id`.
@@ -75,6 +75,8 @@ Out of scope: persisting public `Account` or `CredentialSet` JSON metadata (`ope
 - OpenDrive requests `drive.activity.readonly` for an account when the user explicitly enables Activity. Ordinary sign-in uses the existing Drive scope. Later re-authentication and service-account refreshes preserve the opted-in access.
 - The Activity OAuth flow verifies the granted scopes, the selected account's identity and access mode, and the OAuth client ID before replacing its refresh token. If saving the Activity preference fails, the app attempts to restore the previous refresh token. The Google Cloud project must have Drive Activity API enabled.
 
+The OAuth refresh path treats a confirmed invalid grant for the account’s unchanged saved token as an expired session. It queues one sign-in prompt without deleting credentials. A temporary HTTP failure, rate limit, ordinary Drive permission denial, or successful refresh does not prompt. Startup refresh and mounted change polling can detect revocation while the app is idle; a disconnected account cannot detect revocation without contacting Google.
+
 ## Code map
 - `crates/opendrive-auth/src/lib.rs` — Re-exports, `AuthError`, `scope_for_access`, `post_token_form`, and `is_credential_rejection_error`.
 - `crates/opendrive-auth/src/oauth_client.rs` — `AuthClient` and browser authorization, scope construction, token exchange, and refresh.
@@ -93,6 +95,7 @@ Verified in `opendrive-auth` (`cargo test -p opendrive-auth --locked`):
 - `crates/opendrive-auth/tests/{auth_tests,auth_coverage_tests,vault_tests}.rs` and unit tests in `crates/opendrive-auth/src/{lib,loopback,pkce,service_account}.rs` pass.
 - The Windows Credential Manager cleanup tests use isolated fixtures to verify eligible target names and retry after a deletion error. The default test gate leaves the user's live credentials alone.
 - The Activity upgrade fixtures verify that invalid scopes, account mismatches, and settings-save errors preserve the original grant. Live Google OAuth/token endpoints remain outside the fixture coverage.
+- `crates/opendrive-app/tests/expired_session_tests.rs` exercises isolated HTTP token and Drive fixtures plus an idle egui desktop frame. It checks that an invalid grant wakes the prompt without opening a browser or losing credentials, and that startup mount refresh distinguishes a revoked token (HTTP 400 and `invalid_grant`) from permission denial or transient failures (HTTP 403 or 503 with the same body).
 - Note on `AuthError::StateMismatch`: `AuthError` defines a `StateMismatch` variant, while `wait_for_redirect` currently returns `LoopbackError::BadRequest` on state mismatch (propagated as `AuthError::Loopback(LoopbackError::BadRequest)`).
 
 ## Related documentation

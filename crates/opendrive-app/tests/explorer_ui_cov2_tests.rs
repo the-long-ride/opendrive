@@ -47,7 +47,16 @@ fn explorer_menus_open_rules_validation_and_vault_ui_buttons() {
     );
     let (addr, drive_h) = rt.block_on(FakeDriveServer::start(drive));
     let (bridge, _rx) = Bridge::new(Settings::default());
+    let mount = tmp.join("mounted");
+    std::fs::create_dir_all(mount.join("Main")).unwrap();
+    let bridge = bridge
+        .with_data_dir(tmp.join("data"))
+        .with_mount_manager(Arc::new(
+            opendrive_app::runtime::mount_manager::MountManager::new_null().with_mount_root(mount),
+        ));
     let aid1 = add_acct(&bridge, bridge.engine(), "Main", addr, 100, 500);
+    support::sync_test_mounts(&bridge);
+    assert!(bridge.mounts().is_account_mounted(aid1));
     let _aid2 = bridge
         .add_account("Second".into(), "s@example.com".into(), "tok2".into(), true)
         .unwrap();

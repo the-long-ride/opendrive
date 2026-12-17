@@ -50,6 +50,13 @@ fn sample_pem() -> String {
 }
 
 async fn mock_token_server(json_body: &'static str) -> (String, tokio::task::JoinHandle<()>) {
+    mock_token_server_with_status("200 OK", json_body).await
+}
+
+async fn mock_token_server_with_status(
+    status: &'static str,
+    json_body: &'static str,
+) -> (String, tokio::task::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
     let handle = tokio::spawn(async move {
@@ -57,7 +64,7 @@ async fn mock_token_server(json_body: &'static str) -> (String, tokio::task::Joi
             let mut buf = [0u8; 4096];
             let _ = s.read(&mut buf).await;
             let resp = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
                 json_body.len(),
                 json_body
             );
@@ -65,6 +72,36 @@ async fn mock_token_server(json_body: &'static str) -> (String, tokio::task::Joi
         }
     });
     (format!("http://{addr}/token"), handle)
+}
+
+#[tokio::test]
+async fn refresh_denials_and_missing_tokens_do_not_report_revocation() {
+    for (status, body, diagnostic) in [
+        (
+            "429 Too Many Requests",
+            r#"{"error":"invalid_grant"}"#,
+            "temporarily unavailable",
+        ),
+        (
+            "403 Forbidden",
+            r#"{"error":"invalid_grant"}"#,
+            "denied access",
+        ),
+        ("200 OK", r#"{"expires_in":3600}"#, "missing access_token"),
+        (
+            "400 Bad Request",
+            r#"{"error":"access_denied","error_description":" "}"#,
+            "access_denied",
+        ),
+    ] {
+        let (url, task) = mock_token_server_with_status(status, body).await;
+        let client = AuthClient::with_endpoints("cid".into(), "sec".into(), AUTH_URL, url);
+        assert!(
+            matches!(client.refresh("rt").await, Err(AuthError::OAuth(ref e)) if e.contains(diagnostic)),
+            "{status}"
+        );
+        task.await.unwrap();
+    }
 }
 
 #[test]

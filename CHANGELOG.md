@@ -2,6 +2,15 @@
 
 All notable changes to OpenDrive are documented in this file.
 
+## [Unreleased]
+
+## [v0.4.1] - 2026-12-16
+
+### Fixed
+
+- Folder sync-down handles Windows placeholder names and long filenames without replacing unrelated local files. An unavailable mount, an unverified placeholder, or an incomplete transfer reports a failure instead of marking the folder downloaded.
+- Confirmed Google Drive OAuth expiry opens an in-app sign-in prompt as soon as OpenDrive detects it, without opening a browser automatically. Temporary refresh or access failures do not force sign-in.
+
 ## [v0.4.0] - 2026-11-30
 
 ### Added

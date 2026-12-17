@@ -46,8 +46,8 @@ pub const DIAGNOSTIC_CODES: &[DiagnosticCode] = &[
         code: "OD-AUTH-002",
         severity: LogSeverity::Error,
         category: "Auth",
-        title: "OAuth token expired or revoked",
-        guidance: "Click Sign In on the account row to refresh consent, or publish your OAuth consent screen beyond 7-day Testing.",
+        title: "Google Drive access or session error",
+        guidance: "Use the in-app Sign In prompt if shown. Temporary failures or access denial do not require sign-in. Check the 7-day limit if your OAuth consent screen is in Testing.",
     },
     DiagnosticCode {
         code: "OD-AUTH-003",

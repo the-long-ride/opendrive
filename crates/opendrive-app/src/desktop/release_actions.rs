@@ -8,6 +8,8 @@ use opendrive_core::LogSeverity;
 
 impl ControlCenterApp {
     pub(super) fn poll_bridge_and_avatars(&mut self, ctx: &egui::Context) {
+        self.bridge.observe_reauth_alerts(ctx);
+        self.poll_expired_accounts(ctx);
         if self.bridge.take_mount_refresh() {
             self.state = self.bridge.state_snapshot();
             self.avatar_attempted.clear();

@@ -7,7 +7,7 @@ use crate::runtime::explorer_ops::ResolvedOpenTarget;
 use opendrive_core::{resolve_open_app, supports_http_stream_arg, MediaKind};
 use opendrive_drive::DriveClient;
 use opendrive_store::NodeState;
-use opendrive_sync::NodeId;
+use opendrive_sync::{NodeId, ReplicaMountGuard};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
@@ -89,16 +89,12 @@ impl Bridge {
         dry_run: bool,
     ) -> Result<ResolvedOpenTarget, String> {
         let node = self.get_store_node(node_id)?;
+        if node.account_id != account_id || node.trashed {
+            return Err("node not found".into());
+        }
         if node.is_folder() {
             return Err("cannot open a folder as a file".into());
         }
-        let cache_p = self
-            .engine
-            .store()
-            .lock()
-            .get_cache_path(node_id as i64)
-            .map_err(str_err)?
-            .map(PathBuf::from);
         let entry = node_to_entry(node.clone());
         let rules = self
             .ctrl
@@ -110,18 +106,58 @@ impl Bridge {
         let app_command =
             resolve_open_app(&rules, &entry.name, entry.mime.as_deref()).map(str::to_string);
         let root_node = self.explorer_root_node(account_id)?;
-        let local_p = self.local_node_path(account_id, root_node, node_id);
-        let cached = (node.state != NodeState::Placeholder)
-            .then(|| {
-                cache_p
-                    .filter(|p| is_regular_cached_file(p, node.size))
-                    .or_else(|| {
-                        local_p
-                            .clone()
-                            .filter(|p| is_regular_cached_file(p, node.size))
-                    })
-            })
-            .flatten();
+        let lease = self.mounts.download_mount(account_id)?;
+        let (local_p, shared_cache) = if let Some(active) = lease.as_ref() {
+            match self
+                .engine
+                .verified_mounted_replica_path(account_id, root_node, node_id)
+                .map_err(str_err)?
+            {
+                Some(rel) => (Some(active.root().join(rel)), None),
+                None => (
+                    None,
+                    Some(
+                        self.engine
+                            .verified_shared_cache_file(
+                                account_id,
+                                node_id,
+                                &self.cache_root_dir(),
+                                active.root(),
+                            )
+                            .map_err(str_err)?,
+                    ),
+                ),
+            }
+        } else {
+            (self.local_node_path(account_id, root_node, node_id), None)
+        };
+        let expected_size = if shared_cache.is_some()
+            && matches!(node.state, NodeState::Dirty | NodeState::Conflict)
+        {
+            0
+        } else {
+            node.size
+        };
+        let cached = if node.state == NodeState::Placeholder {
+            None
+        } else {
+            self.engine
+                .store()
+                .lock()
+                .get_cache_path(node_id as i64)
+                .map_err(str_err)?
+                .map(PathBuf::from)
+                .filter(|p| shared_cache.as_ref().is_none_or(|expected| p == expected))
+                .filter(|p| is_regular_cached_file(p, expected_size))
+                .or_else(|| {
+                    local_p
+                        .clone()
+                        .filter(|p| is_regular_cached_file(p, node.size))
+                })
+        };
+        if lease.as_ref().is_some_and(|active| !active.is_active()) {
+            return Err("Drive mount is no longer available. Reconnect and retry.".into());
+        }
 
         let resolved = if entry.is_native_doc {
             if entry.drive_id.is_empty() {

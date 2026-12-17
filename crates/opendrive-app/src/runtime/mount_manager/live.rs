@@ -117,6 +117,18 @@ impl MountBackend for LiveMountBackend {
         Ok(chosen)
     }
 
+    #[cfg(windows)]
+    fn owns_cloud_directory(&self, path: &Path, node: u64, sync_root: bool) -> bool {
+        opendrive_fs_windows::cfapi_placeholders::owns_cloud_directory(path, node, sync_root)
+    }
+    #[cfg(windows)]
+    fn hydrate_cloud_file(&self, path: &Path, node: u64, size: u64) -> Result<(), String> {
+        opendrive_fs_windows::cfapi_placeholders::hydrate_matching_file(path, node, size)
+    }
+    #[cfg(windows)]
+    fn register_created_file(&self, file: &std::fs::File, node: u64) {
+        opendrive_fs_windows::cfapi_placeholders::register_created_file(file, node);
+    }
     fn dehydrate_path(&self, path: &Path) {
         #[cfg(windows)]
         dehydrate_tree_windows(path);

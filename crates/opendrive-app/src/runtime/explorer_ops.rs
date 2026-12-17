@@ -122,23 +122,23 @@ impl Bridge {
         let rt = self.mounts.ensure_runtime()?;
         self.ensure_account_drive_client(account_id, rt.handle())?;
         let root_node = self.explorer_root_node(account_id)?;
-        let mounted_root = self.mounts.mounted_account_path(account_id);
+        let mount = self.mounts.download_mount(account_id)?;
+        let mounted_root = mount.as_ref().map(|mount| mount.root());
         let cache_dir = self.cache_root_dir();
         let res = block_on_rt(
             rt.handle(),
-            self.engine.sync_down_node(
+            self.engine.sync_down_guarded(
                 account_id,
                 root_node,
                 node_id,
-                mounted_root.as_deref(),
+                mounted_root,
                 &cache_dir,
+                mount
+                    .as_ref()
+                    .map(|m| m as &dyn opendrive_sync::ReplicaMountGuard),
             ),
         )
         .map_err(str_err)?;
-        if self.mounts.is_account_mounted(account_id) {
-            let entries = self.engine.local_reconcile_entries(root_node);
-            self.mounts.reconcile_account_entries(account_id, &entries);
-        }
         Ok(res)
     }
 

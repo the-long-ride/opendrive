@@ -2,9 +2,34 @@
 
 use super::ControlCenterApp;
 use crate::design::formatters::{ConnectAuthMode, NewAccountDraft};
+use crate::design::i18n::{language, translate};
+use crate::runtime::mount_manager::reauth_alerts::SESSION_EXPIRED;
+use opendrive_core::AccountStatus;
 use uuid::Uuid;
 
 impl ControlCenterApp {
+    pub(super) fn poll_expired_accounts(&mut self, ctx: &eframe::egui::Context) {
+        if self.drawer_open
+            || self.auth_session.is_some()
+            || self.settings_open
+            || self.guide_open
+            || self.support_open
+            || self.available_release.is_some()
+            || self.explorer.modal.is_some()
+        {
+            return;
+        }
+        while let Some(id) = self.bridge.take_expired_account() {
+            self.state = self.bridge.state_snapshot();
+            if self.find_account(id).is_some_and(|account| {
+                account.enabled && account.status == AccountStatus::NeedsReauth
+            }) {
+                self.open_reauth_drawer(id, Some(translate(language(ctx), SESSION_EXPIRED).into()));
+                return;
+            }
+        }
+    }
+
     pub(super) fn open_reauth_drawer(&mut self, acct_id: Uuid, custom_error: Option<String>) {
         let Some(acct) = self.find_account(acct_id) else {
             return;

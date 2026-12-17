@@ -1,64 +1,104 @@
 //! Account OAuth2 / Service Account token refresh logic shared by MountManager & DriveClient.
 
+use super::reauth_alerts::{ReauthAlerts, SESSION_EXPIRED};
+use super::MountManager;
 use crate::runtime::bridge_types::str_err;
 use opendrive_auth::{
-    AuthClient, SecretStore, ServiceAccountKey, AUTH_URL, DEFAULT_TOKEN_URI, TOKEN_URL,
+    AuthClient, AuthError, SecretStore, ServiceAccountKey, AUTH_URL, DEFAULT_TOKEN_URI, TOKEN_URL,
 };
-use opendrive_core::{Account, AppController, CredentialSet};
+use opendrive_core::{Account, AccountStatus, AppController, CredentialSet};
 use opendrive_drive::{DriveClient, TokenFuture, TokenRefresher};
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
-pub(crate) async fn fetch_fresh_access_token(
-    acct: &Account,
-    creds: &[CredentialSet],
-    secrets: &Arc<dyn SecretStore>,
-    token_url_override: Option<&str>,
-    activity: bool,
-) -> Result<Option<String>, String> {
-    let token_url = token_url_override.unwrap_or(TOKEN_URL);
-    if let Some(rt_tok) = secrets
-        .load_refresh_token(acct.id)
-        .map_err(str_err)?
-        .filter(|s| !s.trim().is_empty())
-    {
-        let cred = creds
-            .iter()
-            .find(|c| c.id == acct.credential_set_id)
-            .ok_or_else(|| "missing OAuth credential set".to_string())?;
-        let client_secret = secrets
-            .load_client_secret(cred.id)
-            .map_err(str_err)?
-            .unwrap_or_default();
-        let auth =
-            AuthClient::with_endpoints(cred.client_id.clone(), client_secret, AUTH_URL, token_url);
-        return auth.refresh(&rt_tok).await.map(Some).map_err(str_err);
-    }
-    if let Some(sa_json) = secrets
-        .load_service_account_json(acct.id)
-        .map_err(str_err)?
-        .filter(|s| !s.trim().is_empty())
-    {
-        let mut key = ServiceAccountKey::from_json_str(&sa_json).map_err(str_err)?;
-        if let Some(url) = token_url_override {
-            if key.token_uri == DEFAULT_TOKEN_URI {
-                key.token_uri = url.to_string();
-            }
-        }
-        return key
-            .fetch_access_token_with_activity(acct.read_only, activity)
-            .await
-            .map(Some)
-            .map_err(str_err);
-    }
-    Ok(None)
+pub(crate) struct AccountTokenRefresher {
+    account_id: Uuid,
+    ctrl: Arc<Mutex<AppController>>,
+    secrets: Arc<dyn SecretStore>,
+    token_url_override: Option<String>,
+    reauth: Arc<ReauthAlerts>,
 }
 
-pub(crate) struct AccountTokenRefresher {
-    pub account_id: Uuid,
-    pub ctrl: Arc<Mutex<AppController>>,
-    pub secrets: Arc<dyn SecretStore>,
-    pub token_url_override: Option<String>,
+impl AccountTokenRefresher {
+    pub(super) fn new(
+        account_id: Uuid,
+        ctrl: &Arc<Mutex<AppController>>,
+        secrets: &Arc<dyn SecretStore>,
+        mounts: &MountManager,
+    ) -> Self {
+        Self {
+            account_id,
+            ctrl: Arc::clone(ctrl),
+            secrets: Arc::clone(secrets),
+            token_url_override: mounts.token_url_override().map(str::to_owned),
+            reauth: Arc::clone(&mounts.reauth),
+        }
+    }
+
+    pub(super) async fn fetch_fresh_access_token(
+        &self,
+        acct: &Account,
+        creds: &[CredentialSet],
+        activity: bool,
+    ) -> Result<Option<String>, String> {
+        if acct.status == AccountStatus::NeedsReauth {
+            return Err(SESSION_EXPIRED.into());
+        }
+        let token_url_override = self.token_url_override.as_deref();
+        let token_url = token_url_override.unwrap_or(TOKEN_URL);
+        if let Some(rt_tok) = self
+            .secrets
+            .load_refresh_token(acct.id)
+            .map_err(str_err)?
+            .filter(|s| !s.trim().is_empty())
+        {
+            let cred = creds
+                .iter()
+                .find(|c| c.id == acct.credential_set_id)
+                .ok_or_else(|| "missing OAuth credential set".to_string())?;
+            let client_secret = self
+                .secrets
+                .load_client_secret(cred.id)
+                .map_err(str_err)?
+                .unwrap_or_default();
+            let auth = AuthClient::with_endpoints(
+                cred.client_id.clone(),
+                client_secret,
+                AUTH_URL,
+                token_url,
+            );
+            return match auth.refresh(&rt_tok).await {
+                Ok(token) => Ok(Some(token)),
+                Err(AuthError::InvalidGrant) => {
+                    self.reauth
+                        .invalid_grant(&self.ctrl, self.secrets.as_ref(), acct, &rt_tok);
+                    Err(SESSION_EXPIRED.into())
+                }
+                // Do not turn HTTP/transport failures into a relogin or
+                // include a remote token endpoint's error body in UI/logs.
+                Err(_) => Err("Could not refresh Google Drive access. Try again.".into()),
+            };
+        }
+        if let Some(sa_json) = self
+            .secrets
+            .load_service_account_json(acct.id)
+            .map_err(str_err)?
+            .filter(|s| !s.trim().is_empty())
+        {
+            let mut key = ServiceAccountKey::from_json_str(&sa_json).map_err(str_err)?;
+            if let Some(url) = token_url_override {
+                if key.token_uri == DEFAULT_TOKEN_URI {
+                    key.token_uri = url.to_string();
+                }
+            }
+            return key
+                .fetch_access_token_with_activity(acct.read_only, activity)
+                .await
+                .map(Some)
+                .map_err(|_| "Could not refresh service account access. Try again.".into());
+        }
+        Ok(None)
+    }
 }
 
 impl TokenRefresher for AccountTokenRefresher {
@@ -79,14 +119,9 @@ impl TokenRefresher for AccountTokenRefresher {
                         .contains(&self.account_id),
                 )
             };
-            let refreshed = fetch_fresh_access_token(
-                &acct,
-                &creds,
-                &self.secrets,
-                self.token_url_override.as_deref(),
-                activity,
-            )
-            .await?;
+            let refreshed = self
+                .fetch_fresh_access_token(&acct, &creds, activity)
+                .await?;
             refreshed.ok_or_else(|| {
                 format!(
                     "Missing saved credentials for {} — remove and reconnect account",
@@ -102,21 +137,17 @@ pub(crate) fn attach_account_refresher(
     account_id: Uuid,
     ctrl: &Arc<Mutex<AppController>>,
     secrets: &Arc<dyn SecretStore>,
-    token_url_override: Option<&str>,
+    mounts: &MountManager,
 ) -> DriveClient {
-    drive.with_token_refresher(Arc::new(AccountTokenRefresher {
-        account_id,
-        ctrl: Arc::clone(ctrl),
-        secrets: Arc::clone(secrets),
-        token_url_override: token_url_override.map(str::to_owned),
-    }))
+    drive.with_token_refresher(Arc::new(AccountTokenRefresher::new(
+        account_id, ctrl, secrets, mounts,
+    )))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use opendrive_auth::MemorySecretStore;
-    use opendrive_core::{AccountStatus, AppController};
 
     #[tokio::test]
     async fn account_token_refresher_covers_missing_account_secrets_and_creds() {
@@ -128,6 +159,7 @@ mod tests {
             ctrl: Arc::clone(&ctrl),
             secrets: Arc::clone(&secrets),
             token_url_override: None,
+            reauth: Arc::default(),
         };
         assert!(mk(aid)
             .refresh_token()

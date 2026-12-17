@@ -85,7 +85,17 @@ async fn favorite_shortcuts_launch_documents_and_open_shared_folders() {
     drive.mark_shared_with_me("team");
     let (addr, task) = FakeDriveServer::start(Arc::clone(&drive)).await;
     let (bridge, _) = Bridge::new(Settings::default());
+    let dir = tempfile::tempdir().unwrap();
+    let mount = dir.path().join("mounted");
+    std::fs::create_dir_all(mount.join("Shortcuts")).unwrap();
+    let bridge = bridge
+        .with_data_dir(dir.path().join("data"))
+        .with_mount_manager(Arc::new(
+            opendrive_app::runtime::mount_manager::MountManager::new_null().with_mount_root(mount),
+        ));
     let account = support::add_acct(&bridge, bridge.engine(), "Shortcuts", addr, 5, 1024);
+    tokio::task::block_in_place(|| support::sync_test_mounts(&bridge));
+    assert!(bridge.mounts().is_account_mounted(account));
     bridge
         .engine()
         .store()

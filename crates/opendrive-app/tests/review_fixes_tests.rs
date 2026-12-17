@@ -211,10 +211,13 @@ async fn placeholder_video_cache_ignored_open_refreshes_and_subfolder_cut_paste(
             .unwrap(),
     );
     let (br, _rx) = Bridge::new_with_engine(Settings::default(), Arc::clone(&eng), Some(cfg));
+    std::fs::create_dir_all(mnt.join("Alpha")).unwrap();
     let bridge = br
         .with_data_dir(data.clone())
         .with_mount_manager(Arc::new(MountManager::new_null().with_mount_root(mnt)));
     let a_id = add_acct(&bridge, &eng, "Alpha", addr, 1024, 4096);
+    tokio::task::block_in_place(|| support::sync_test_mounts(&bridge));
+    assert!(bridge.mounts().is_account_mounted(a_id));
 
     let launched = Arc::new(std::sync::Mutex::new(Vec::new()));
     let l_clone = Arc::clone(&launched);

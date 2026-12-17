@@ -48,27 +48,89 @@ fn desktop_owns_the_loopback_server_for_the_lifetime_of_its_window() {
     let address = listener.local_addr().unwrap();
     assert!(address.ip().is_loopback());
     assert!(bind_loopback(address.port()).is_err());
-    let token = "abcdefghijklmnopqrstuvwxyz012345";
-    run_with_desktop(bridge, server, listener, token.into(), |bridge| {
+    use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+    use std::net::TcpStream;
+    use std::time::Duration;
+
+    let token = uuid::Uuid::new_v4().simple().to_string();
+    let timeout = Duration::from_secs(5);
+    let mut original_connection = None;
+    run_with_desktop(bridge, server, listener, token.clone(), |bridge| {
         assert!(bridge.state_snapshot().accounts.is_empty());
-        crate::runtime::cli::run_async(async {
-            let response = reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(5))
-                .build()?
-                .post(format!("http://{address}/mcp"))
-                .bearer_auth(token)
-                .header("Accept", "application/json, text/event-stream")
-                .json(&initialize())
-                .send()
-                .await?;
-            assert_eq!(response.status(), 200);
-            Ok(())
-        })
+        let body = initialize().to_string();
+        let mut peer = TcpStream::connect_timeout(&address, timeout)?;
+        peer.set_read_timeout(Some(timeout))?;
+        peer.set_write_timeout(Some(timeout))?;
+        write!(
+            peer,
+            "POST /mcp HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\nAccept: application/json, text/event-stream\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n{body}",
+            body.len(),
+        )?;
+
+        let mut peer = BufReader::new(peer);
+        let mut line = String::new();
+        peer.read_line(&mut line)?;
+        assert!(line.starts_with("HTTP/1.1 200 "), "{line:?}");
+        let mut mcp_session = false;
+        loop {
+            line.clear();
+            assert_ne!(peer.read_line(&mut line)?, 0, "response closed during headers");
+            if line == "\r\n" {
+                break;
+            }
+            assert!(!line.trim().eq_ignore_ascii_case("connection: close"));
+            mcp_session |= line
+                .split_once(':')
+                .is_some_and(|(name, _)| name.eq_ignore_ascii_case("mcp-session-id"));
+        }
+        assert!(mcp_session, "the live desktop must initialize a real MCP session");
+        original_connection = Some(peer);
+        Ok(())
     })
     .unwrap();
-    assert!(
-        std::net::TcpStream::connect_timeout(&address, std::time::Duration::from_secs(1)).is_err()
-    );
+
+    // Joining the service worker must close the authenticated connection to
+    // this listener. A new connection to its numeric port could reach a
+    // completely different listener if the OS has already recycled the port.
+    const RESPONSE_LIMIT: u64 = 64 * 1024;
+    let mut remaining = Vec::new();
+    let closed = original_connection
+        .unwrap()
+        .take(RESPONSE_LIMIT)
+        .read_to_end(&mut remaining);
+    match closed {
+        Ok(size) => assert!((size as u64) < RESPONSE_LIMIT, "server did not close"),
+        Err(error)
+            if matches!(
+                error.kind(),
+                ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted
+            ) => {}
+        Err(error) => panic!("original desktop connection remained active: {error}"),
+    }
+    // The worker has joined and its original client reached EOF/reset. As
+    // a separate check, the old instance's unique credential cannot initialize a new
+    // session even if a different process now owns this port number.
+    crate::runtime::cli::run_async(async {
+        let fresh = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(1))
+            .build()?
+            .post(format!("http://{address}/mcp"))
+            .bearer_auth(&token)
+            .header("Accept", "application/json, text/event-stream")
+            .json(&initialize())
+            .send()
+            .await;
+        assert!(
+            !fresh.is_ok_and(|reply| {
+                reply.status().is_success() && reply.headers().contains_key("mcp-session-id")
+            }),
+            "the old desktop MCP credential still initializes a session"
+        );
+        Ok(())
+    })
+    .unwrap();
 }
 
 #[test]

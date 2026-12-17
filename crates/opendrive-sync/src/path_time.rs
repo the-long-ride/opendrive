@@ -2,32 +2,13 @@
 
 use crate::engine::SyncEngine;
 use crate::NodeId;
+use opendrive_store::{Node, Store};
 use std::collections::HashSet;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 impl SyncEngine {
     pub fn node_rel_path(&self, root_node: NodeId, node_id: NodeId) -> Option<PathBuf> {
-        if node_id == root_node {
-            return Some(PathBuf::new());
-        }
-        let store = self.store.lock();
-        let mut cur = node_id as i64;
-        let mut seen = HashSet::new();
-        let mut parts = Vec::new();
-        while cur != root_node as i64 {
-            if !seen.insert(cur) || cur <= 0 {
-                return None;
-            }
-            let node = store.get_node(cur).ok().flatten()?;
-            parts.push(node.effective_name().to_string());
-            cur = node.parent_id?;
-        }
-        parts.reverse();
-        let mut out = PathBuf::new();
-        for p in parts {
-            out.push(p);
-        }
-        Some(out)
+        node_rel_path_in_store(&self.store.lock(), root_node, node_id)
     }
 
     pub fn resolve_remote_path(&self, root_node: NodeId, rel_path: &str) -> Option<NodeId> {
@@ -63,11 +44,15 @@ impl SyncEngine {
             let Ok(children) = store.list_children(pid) else {
                 continue;
             };
+            let names = local_names(&children);
             for child in children {
                 if child.kind != "folder" {
                     continue;
                 }
-                let child_rel = rel.join(&child.display_name);
+                let Some(name) = names.get(&child.id).filter(|name| is_component(name)) else {
+                    continue;
+                };
+                let child_rel = rel.join(name);
                 let has_grand = store
                     .list_children(child.id)
                     .map(|v| !v.is_empty())
@@ -90,11 +75,15 @@ impl SyncEngine {
             let Ok(children) = store.list_children(pid) else {
                 continue;
             };
+            let names = local_names(&children);
             for child in children {
                 if child.trashed {
                     continue;
                 }
-                let child_rel = rel.join(child.effective_name());
+                let Some(name) = names.get(&child.id).filter(|name| is_component(name)) else {
+                    continue;
+                };
+                let child_rel = rel.join(name);
                 let is_dir = child.is_folder();
                 out.push((child_rel.clone(), child.id as NodeId, is_dir));
                 if is_dir {
@@ -104,6 +93,63 @@ impl SyncEngine {
         }
         out
     }
+}
+
+pub(crate) fn node_rel_path_in_store(
+    store: &Store,
+    root_node: NodeId,
+    node_id: NodeId,
+) -> Option<PathBuf> {
+    if node_id == root_node {
+        return Some(PathBuf::new());
+    }
+    let mut cur = node_id as i64;
+    let mut seen = HashSet::new();
+    let mut parts = Vec::new();
+    while cur != root_node as i64 {
+        if !seen.insert(cur) || cur <= 0 {
+            return None;
+        }
+        let node = store.get_node(cur).ok().flatten()?;
+        let parent = node.parent_id?;
+        let name = if cfg!(windows) {
+            local_names(&store.list_children(parent).ok()?)
+                .get(&node.id)?
+                .clone()
+        } else {
+            node.effective_name().to_owned()
+        };
+        if !is_component(&name) {
+            return None;
+        }
+        parts.push(name);
+        cur = parent;
+    }
+    parts.reverse();
+    let mut out = PathBuf::new();
+    for p in parts {
+        out.push(p);
+    }
+    Some(out)
+}
+
+// The store's native listing order is also the Cloud Files provider's order.
+// Keep both projections on the same naming and collision rule.
+fn local_names(nodes: &[Node]) -> std::collections::HashMap<i64, String> {
+    if cfg!(windows) {
+        crate::windows_names::project(nodes)
+    } else {
+        nodes
+            .iter()
+            .map(|n| (n.id, n.effective_name().to_owned()))
+            .collect()
+    }
+}
+
+fn is_component(name: &str) -> bool {
+    let mut parts = Path::new(name).components();
+    matches!(parts.next(), Some(Component::Normal(segment)) if segment == name)
+        && parts.next().is_none()
 }
 
 pub(crate) fn sanitize_name(name: &str) -> String {

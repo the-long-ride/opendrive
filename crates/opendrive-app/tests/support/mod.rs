@@ -138,6 +138,11 @@ pub fn add_acct(
     eng.set_drive_client(id, DriveClient::with_base_urls("tok".into(), api, up));
     id
 }
+pub fn sync_test_mounts(br: &Bridge) {
+    br.mounts()
+        .sync_now(&br.controller_handle(), br.engine(), br.secrets())
+        .unwrap();
+}
 
 pub fn eid(app: &ControlCenterApp, acct: Uuid, name: &str) -> u64 {
     app.explorer.sessions[&acct]

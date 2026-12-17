@@ -1,12 +1,9 @@
 //! Explorer listing and replica download (`sync_down_node`) operations.
 
 use crate::engine::{sync_err, SyncEngine, SHARED_WITH_ME_DRIVE_ID};
-use crate::path_time::sanitize_name;
-use crate::stream_cache::STREAM_CHUNK_BYTES;
-use crate::{NodeId, Result, SyncError};
-use opendrive_store::{now_ms, Node, NodeState};
-use std::fs::{self, File};
-use std::io::Write;
+use crate::replica_destination::{unverified_mount_path, ReplicaDestination};
+use crate::{NodeId, ReplicaMountGuard, Result, SyncError};
+use opendrive_store::{Node, NodeState};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
@@ -83,40 +80,59 @@ impl SyncEngine {
         local_account_root: Option<&Path>,
         cache_dir: &Path,
     ) -> Result<(SyncSummary, Option<PathBuf>)> {
-        let node = {
-            let store = self.store.lock();
-            store
-                .get_node(node_id as i64)
-                .map_err(sync_err)?
-                .ok_or(SyncError::NotFound)?
+        self.sync_down_guarded(
+            account_id,
+            root_node,
+            node_id,
+            local_account_root,
+            cache_dir,
+            None,
+        )
+        .await
+    }
+
+    pub async fn sync_down_guarded(
+        &self,
+        account_id: Uuid,
+        root_node: NodeId,
+        node_id: NodeId,
+        local_root: Option<&Path>,
+        cache_dir: &Path,
+        mount: Option<&dyn ReplicaMountGuard>,
+    ) -> Result<(SyncSummary, Option<PathBuf>)> {
+        let node = self.sync_down_source(account_id, node_id)?;
+        let rel = if mount.is_some() {
+            if local_root.is_none() {
+                return Err(unverified_mount_path());
+            }
+            self.verified_mounted_replica_path(account_id, root_node, node_id)?
+        } else {
+            self.node_rel_path(root_node, node_id)
         };
+        let root = local_root.filter(|_| rel.is_some());
+        let destination = ReplicaDestination {
+            root,
+            cache: cache_dir,
+            mount,
+            shared_mount_root: local_root.filter(|_| mount.is_some() && rel.is_none()),
+        };
+        let _ = destination.verify_selection(self, account_id, root_node, node_id)?;
         if node.is_folder() {
             let mut summary = SyncSummary::default();
-            if let Some(root) = local_account_root {
-                if let Some(rel) = self.node_rel_path(root_node, node_id) {
-                    let _ = fs::create_dir_all(root.join(rel));
-                }
-            }
-            self.sync_down_folder_rec(
-                account_id,
-                root_node,
-                node_id,
-                local_account_root,
-                cache_dir,
-                &mut summary,
-            )
-            .await?;
-            let local_folder = local_account_root.and_then(|r| {
-                self.node_rel_path(root_node, node_id)
-                    .map(|rel| r.join(rel))
-            });
-            return Ok((summary, local_folder));
+            self.sync_down_folder_rec(account_id, root_node, node_id, destination, &mut summary)
+                .await?;
+            return Ok((summary, root.zip(rel).map(|(r, p)| r.join(p))));
         }
         if node.is_native_doc() || node.kind == "shortcut" {
             return Ok((SyncSummary::default(), None));
         }
-        self.sync_down_file(&node, root_node, local_account_root, cache_dir)
-            .await
+        self.sync_down_file(&node, root_node, destination).await
+    }
+
+    pub(crate) fn sync_down_source(&self, account_id: Uuid, node_id: NodeId) -> Result<Node> {
+        self.get_node(node_id)?
+            .filter(|node| node.account_id == account_id && !node.trashed)
+            .ok_or(SyncError::NotFound)
     }
 
     async fn sync_down_folder_rec(
@@ -124,137 +140,44 @@ impl SyncEngine {
         account_id: Uuid,
         root_node: NodeId,
         folder_id: NodeId,
-        local_account_root: Option<&Path>,
-        cache_dir: &Path,
+        destination: ReplicaDestination<'_>,
         summary: &mut SyncSummary,
     ) -> Result<()> {
         let mut stack = vec![folder_id];
+        let mut completed_dirs = Vec::new();
         while let Some(dir_id) = stack.pop() {
-            let children = self.list_explorer_nodes(account_id, dir_id, false).await?;
-            let _ =
-                self.store
-                    .lock()
-                    .update_node_state(dir_id as i64, NodeState::Cached, Some(true));
-            for child in children {
+            let folder = self.sync_down_source(account_id, dir_id)?;
+            let _ = destination.verify_selection(self, account_id, root_node, dir_id)?;
+            destination.prepare_directory(self, account_id, root_node, dir_id)?;
+            // Explicit folder sync-down must not treat a partial cached listing
+            // as the full tree. Local-only folders have no remote listing.
+            if !folder.drive_id.is_empty() {
+                self.hydrate_for_download(account_id, dir_id).await?;
+            }
+            let children = self.list_cached_children(dir_id)?;
+            completed_dirs.push(dir_id);
+            for child in children
+                .into_iter()
+                .filter(|child| child.account_id == account_id)
+            {
                 if child.is_folder() {
-                    if let Some(root) = local_account_root {
-                        if let Some(rel) = self.node_rel_path(root_node, child.id as NodeId) {
-                            let _ = fs::create_dir_all(root.join(rel));
-                        }
-                    }
                     stack.push(child.id as NodeId);
                 } else if child.kind == "file" {
-                    let (one, _) = self
-                        .sync_down_file(&child, root_node, local_account_root, cache_dir)
-                        .await?;
+                    let (one, _) = self.sync_down_file(&child, root_node, destination).await?;
                     summary.downloaded_files += one.downloaded_files;
                     summary.bytes_transferred += one.bytes_transferred;
                 }
             }
         }
-        Ok(())
-    }
-
-    async fn sync_down_file(
-        &self,
-        node: &Node,
-        root_node: NodeId,
-        local_account_root: Option<&Path>,
-        cache_dir: &Path,
-    ) -> Result<(SyncSummary, Option<PathBuf>)> {
-        let node_id = node.id as NodeId;
-        let local_path = match local_account_root {
-            Some(root) => {
-                let rel = self
-                    .node_rel_path(root_node, node_id)
-                    .unwrap_or_else(|| PathBuf::from(sanitize_name(&node.display_name)));
-                root.join(rel)
-            }
-            None => cache_dir
-                .join("files")
-                .join(format!("{node_id}-{}", sanitize_name(&node.display_name))),
-        };
-        if let Some(parent) = local_path.parent() {
-            fs::create_dir_all(parent).map_err(|e| SyncError::Io(e.to_string()))?;
+        for &dir in &completed_dirs {
+            let _ = destination.verify_selection(self, account_id, root_node, dir)?;
         }
-        let tmp_name = format!(
-            ".{}.{}.tmp",
-            local_path
-                .file_name()
-                .map(|s| s.to_string_lossy().into_owned())
-                .unwrap_or_else(|| "file".into()),
-            Uuid::new_v4()
-        );
-        let tmp_path = local_path.with_file_name(tmp_name);
-        let write_res = self
-            .write_node_chunks_to_tmp(node_id, node.size.max(0) as u64, &tmp_path)
-            .await;
-        let bytes_written = match write_res {
-            Ok(n) => n,
-            Err(e) => {
-                let _ = fs::remove_file(&tmp_path);
-                return Err(e);
-            }
-        };
-        if let Err(e) = fs::rename(&tmp_path, &local_path) {
-            let _ = fs::remove_file(&tmp_path);
-            return Err(SyncError::Io(e.to_string()));
-        }
-
-        let mut updated = node.clone();
-        updated.state = NodeState::Cached;
-        updated.pinned = true;
-        updated.last_access_ms = now_ms();
         let store = self.store.lock();
-        store
-            .set_cache_entry(
-                node.id,
-                &local_path.to_string_lossy(),
-                bytes_written as i64,
-                true,
-            )
-            .map_err(sync_err)?;
-        store.upsert_node(&updated).map_err(sync_err)?;
-        Ok((
-            SyncSummary {
-                downloaded_files: 1,
-                bytes_transferred: bytes_written,
-                ..SyncSummary::default()
-            },
-            Some(local_path),
-        ))
-    }
-
-    async fn write_node_chunks_to_tmp(
-        &self,
-        node_id: NodeId,
-        size: u64,
-        tmp_path: &Path,
-    ) -> Result<u64> {
-        let mut f = File::create(tmp_path).map_err(|e| SyncError::Io(e.to_string()))?;
-        if size == 0 {
-            let data = self.read_cached_range(node_id, 0, 0, 0).await?;
-            if !data.is_empty() {
-                f.write_all(&data)
-                    .map_err(|e| SyncError::Io(e.to_string()))?;
-            }
-            f.flush().map_err(|e| SyncError::Io(e.to_string()))?;
-            return Ok(data.len() as u64);
+        for dir in completed_dirs {
+            store
+                .update_node_state(dir as i64, NodeState::Cached, Some(true))
+                .map_err(sync_err)?;
         }
-        let mut offset = 0u64;
-        let mut total = 0u64;
-        while offset < size {
-            let req_len = (size - offset).min(STREAM_CHUNK_BYTES) as u32;
-            let chunk = self.read_cached_range(node_id, offset, req_len, 2).await?;
-            if chunk.is_empty() {
-                break;
-            }
-            f.write_all(&chunk)
-                .map_err(|e| SyncError::Io(e.to_string()))?;
-            offset += chunk.len() as u64;
-            total += chunk.len() as u64;
-        }
-        f.flush().map_err(|e| SyncError::Io(e.to_string()))?;
-        Ok(total)
+        Ok(())
     }
 }
