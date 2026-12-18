@@ -8,16 +8,17 @@ summary: "Node.js scripts enforcing LOC/compression limits, static safety checks
 tags: ["ci", "quality-gate", "lint", "loc", "coverage", "desktop-launch"]
 source_paths: [".github/workflows/quality-gate.yml",".github/workflows/release.yml","Cargo.toml","crates/opendrive-app/src/runtime/uninstall.rs","crates/opendrive-app/src/runtime/uninstall/environment.rs","crates/opendrive-app/src/runtime/uninstall/environment_tests.rs","crates/opendrive-app/src/runtime/uninstall/profile_tests.rs","crates/opendrive-app/src/runtime/uninstall/tests.rs","crates/opendrive-auth/src/windows_keyring.rs","scripts/ci-changes.mjs","scripts/generate-release-notes.mjs","scripts/launch-desktop.mjs","scripts/lib/desktop-launch.mjs","scripts/lib/source-policy.mjs","scripts/lint.mjs","scripts/loc-lint.mjs","scripts/release-gate.sh","scripts/test-coverage-node.mjs","scripts/test-coverage-rust.mjs","scripts/test/ci-changes.test.mjs","scripts/test/desktop-launch.test.mjs","scripts/test/lint.test.mjs","scripts/test/loc-lint.test.mjs","scripts/test/quality-gate.test.mjs","scripts/test/release-gate.test.mjs","scripts/test/release-notes.test.mjs","scripts/test/release-packaging.test.mjs","scripts/test/source-policy.test.mjs","scripts/test/validate-specs.test.mjs","scripts/validate-specs.mjs","scripts/windows/build-installer.ps1","scripts/windows/installer.nsi","scripts/windows/stop-opendrive.ps1","scripts/windows/test-installer-upgrade.ps1"]
 related_specs: ["architecture.workspace-overview", "feature.control-center-ui", "interface.cli-http-bridge"]
-last_doc_update_at: "2026-12-16T10:08:40.551Z"
-last_verified_at: "2026-12-16T10:08:40.551Z"
-last_verified_code_commit: "2dc1bcae01b7c15dd473002a9306088ffd1dd15a"
-last_source_change_commit: "f4b99e9cbf7c74162c895eb2a10180e267f92d6a"
-last_source_change_at: "2026-12-01T11:06:22+07:00"
-source_fingerprint: "sha256:752c00c1972f8124384ba985a07c94086dfa738c599f982689bd13de2c937c25"
+last_doc_update_at: "2026-12-18T08:38:27.287Z"
+last_verified_at: "2026-12-18T08:38:27.287Z"
+last_verified_code_commit: "unavailable"
+last_source_change_commit: "unavailable"
+last_source_change_at: "2026-12-18T08:38:27.287Z"
+source_fingerprint: "sha256:6325cbc5340888e973f5dd5f24a4bbeb1d2b5870eb0a55dad111e20d343afa4b"
 ---
 # Quality Gate, Desktop Launcher, and CI Scripts
 
 ## Purpose and boundaries
+Quality-gate jobs and release-note generation install Node.js 26 LTS for repository scripts. External actions are pinned to full commit SHAs with their upstream release tags as comments. These pins do not override each action's declared runtime (the current JavaScript action releases use Node 24). The Rust toolchain still selects stable and release builds still exchange the same named archives.
 Provides cross-OS desktop launch helpers, policy linters, PR area classification, and 95% Node/Rust test coverage runners under `scripts/`.
 
 - **In scope**: Cross-OS `cargo build` + native desktop launcher (`launch-desktop.mjs`, `lib/desktop-launch.mjs`), PR diff area routing (`ci-changes.mjs`), source LOC and anti-compression enforcement (`source-policy.mjs`, `loc-lint.mjs`), static safety checks (`lint.mjs`), `c8` / `cargo llvm-cov` coverage gates (`test-coverage-node.mjs`, `test-coverage-rust.mjs`), and release tag validation (`release-gate.sh`).

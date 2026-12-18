@@ -335,7 +335,7 @@ test('generateReleaseNotesFromEnv and CLI entrypoint handle file, stdout, missin
 
 test('release workflow delegates release notes generation to scripts/generate-release-notes.mjs', () => {
   const workflow = readFileSync(path.resolve('.github/workflows/release.yml'), 'utf8');
-  assert.match(workflow, /actions\/setup-node@v6/);
+  assert.match(workflow, /actions\/setup-node@[0-9a-f]{40} # v7\./);
   assert.match(workflow, /node scripts\/generate-release-notes\.mjs/);
   assert.doesNotMatch(workflow, /Change log for version/);
 });
