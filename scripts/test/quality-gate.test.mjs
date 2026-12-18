@@ -40,12 +40,27 @@ test('package.json defines required quality-gate scripts', () => {
   );
 });
 
-test('quality-gate workflow enforces Node 24, 95% coverage, Rust checks, and gate job', () => {
+test('quality-gate workflow enforces Node 26, 95% coverage, Rust checks, and gate job', () => {
   const workflow = read('.github/workflows/quality-gate.yml');
-  assert.match(workflow, /actions\/checkout@v6/);
-  assert.match(workflow, /actions\/setup-node@v6/);
-  assert.match(workflow, /Swatinem\/rust-cache@v2/);
-  assert.match(workflow, /node-version:\s*['"]?24['"]?/);
+  assert.match(workflow, /actions\/checkout@[0-9a-f]{40} # v7\./);
+  assert.match(workflow, /actions\/setup-node@[0-9a-f]{40} # v7\./);
+  assert.match(workflow, /Swatinem\/rust-cache@[0-9a-f]{40} # v2\./);
+  for (const name of ['quality-gate', 'release']) {
+    const yaml = read(`.github/workflows/${name}.yml`);
+    const setups = [...yaml.matchAll(/uses: actions\/setup-node@/g)];
+    const versions = [...yaml.matchAll(/^\s*node-version:\s*'([^']+)'\s*$/gm)].map(([, v]) => v);
+    assert.ok(setups.length > 0, `${name} must install Node explicitly`);
+    assert.deepEqual(
+      versions,
+      setups.map(() => '26'),
+      name,
+    );
+  }
+  for (const name of ['ci', 'quality-gate', 'release', 'manual-build']) {
+    for (const [, ref] of read(`.github/workflows/${name}.yml`).matchAll(/\buses:\s+([^\s#]+)/g)) {
+      if (!ref.startsWith('./')) assert.match(ref, /@[0-9a-f]{40}$/, `${name}: ${ref}`);
+    }
+  }
   assert.match(workflow, /changes:/);
   assert.match(workflow, /static-checks:/);
   assert.match(workflow, /node-coverage:/);
